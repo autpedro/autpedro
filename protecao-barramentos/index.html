@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quem ajuda a 87B</title>
+<meta name="claude:search" content="Explicação passo a passo, um passo por slide, das funções que complementam a proteção diferencial de barramento 87B: sobrecorrente 50/51, 46, falha de disjuntor 50BF e 86, relé 64 e esquema de bloqueio em cubículos, hierarquia principal e retaguarda, e requisitos do relé 87B. Cada passo tem uma figura simples com um botão para ver acontecer e a frase para falar na apresentação.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm and friendly, one idea at a time
+   IDEA a flip-through of the talk: one card per slide, like presenter cue cards with a working sketch
+   PICTURE a small single-line sketch or chain per slide that moves when you press its one button
+   COLOUR steel ground, white card, black ink, alarm red for fault, amber for waiting, green for open/ok
+   TYPE Inter Tight for headings, Inter for text
+   LAYOUT laptop: picture left, text right inside one card, nav on top and bottom; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--pn:light-dark(#ffffff,#20252a);--ink:light-dark(#0b0d0f,#eef1f3);--mu:light-dark(#5a636b,#9aa4ad);--ln:light-dark(#c3cad0,#363d44);--soft:light-dark(#eef1f3,#2a3036);--red:#e8251a;--amb:light-dark(#c98600,#f2b01e);--grn:light-dark(#178a48,#3cc47a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(18px,3vw,36px) max(3vw,16px) 40px}
+h1{font:700 clamp(28px,4vw,40px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.sub{margin:0 0 16px;color:var(--mu)}
+h2{font:700 clamp(24px,3vw,32px)/1.1 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:4px 0 12px;text-wrap:balance}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.dots button{flex:1 1 0;max-width:64px;font:600 15px "Inter Tight",Inter,sans-serif;min-width:40px;min-height:44px;border-radius:8px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);cursor:pointer}
+.dots button.on{background:var(--ink);color:var(--pn);border-color:var(--ink)}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:clamp(16px,2.5vw,28px)}
+.stage{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.stage{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.meta{font-size:15px;color:var(--mu)}
+ul{margin:0 0 14px;padding-left:20px}li{margin-bottom:6px}
+.say{background:var(--soft);border-radius:10px;padding:14px 16px;margin-top:8px}
+.say b{display:block;font:600 14px Inter,sans-serif;color:var(--mu);margin-bottom:4px}
+.act{font:700 16px "Inter Tight",Inter,sans-serif;background:var(--red);color:#fff;border:0;border-radius:8px;min-height:46px;padding:0 18px;cursor:pointer;margin:6px 6px 0 0}
+.act.alt{background:var(--pn);color:var(--ink);border:1px solid var(--ln)}
+.act.nx{background:var(--ink);color:var(--pn);margin-top:10px;width:100%}.act.nx span{font-weight:500;opacity:.75}
+.act.on{background:var(--ink);color:var(--pn)}
+button:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.status{min-height:52px;margin-top:12px;font-weight:500}
+svg{display:block;width:100%;height:auto}
+svg text{font:500 16px Inter,sans-serif;fill:var(--ink)}
+.wire{stroke:var(--ink);stroke-width:2.5;fill:none}
+.bus{stroke:var(--ink);stroke-width:8;stroke-linecap:round}
+.br{fill:var(--ink);stroke:var(--ink);stroke-width:2.5}
+.br.op{fill:var(--pn);stroke:var(--grn);stroke-width:4}
+.tc{fill:none;stroke:var(--ink);stroke-width:2.5}
+.tag{fill:var(--soft);stroke:var(--ln)}
+.tag.on{fill:var(--red);stroke:var(--red)}.tag.w{fill:var(--amb);stroke:var(--amb)}
+.tagt{font:700 15px "Inter Tight",Inter,sans-serif!important;text-anchor:middle}
+.tag.on+.tagt{fill:#fff}.tag.w+.tagt{fill:#111}
+.flow{stroke:var(--red);stroke-width:6;fill:none;opacity:.7;stroke-dasharray:12 8;animation:fl .6s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-20}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fn{border:2px solid var(--ln);border-radius:10px;padding:12px;background:var(--pn);transition:border-color .2s,background .2s}
+.fn.hi{border-color:var(--red);background:light-dark(#fdecea,#3a1f1d)}
+.fn .c{font:700 22px "Inter Tight",Inter,sans-serif}
+.fn .n{font-weight:600;font-size:15px}
+.fn .d{font-size:15px;color:var(--mu)}
+.train .fn .d,.train .fn .n{visibility:hidden}
+.train .fn.show .d,.train .fn.show .n{visibility:visible}
+.train .fn{cursor:pointer}
+.chain{display:grid;gap:8px}
+.st{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ln);border-radius:10px;padding:10px 12px;opacity:.45;transition:opacity .3s,border-color .3s}
+.st.on{opacity:1;border-color:var(--ink)}.st.bad{opacity:1;border-color:var(--amb);background:light-dark(#fff6e0,#3a3018)}.st.ok{opacity:1;border-color:var(--grn);background:light-dark(#e6f5ec,#1b3326)}
+.st .i{font:700 18px "Inter Tight",Inter,sans-serif;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft)}
+.clock{font:700 clamp(32px,5vw,44px)/1 "Inter Tight",Inter,sans-serif;white-space:nowrap;margin-bottom:10px}
+.lad{display:grid;gap:10px}
+.rw{border:2px solid var(--ln);border-radius:10px;padding:12px}
+.rw .top{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.rw .top span:last-child{white-space:nowrap}
+.bar{height:12px;border-radius:6px;background:var(--soft);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mu)}
+.rw.win{border-color:var(--grn)}.rw.win .bar i{background:var(--grn)}
+.rw.fail{border-color:var(--red);opacity:.6}.rw.fail .top span:first-child{text-decoration:line-through}
+.rw .w{font-size:15px;color:var(--mu);margin-top:4px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+.nav button{font:600 16px Inter,sans-serif;min-height:48px;padding:0 20px;border-radius:8px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);cursor:pointer}
+.nav button:disabled{opacity:.4;cursor:default}
+.foot{margin-top:18px;font-size:15px;color:var(--mu)}
+.foot a{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Quem ajuda a 87B</h1>
+<p class="sub">Minha parte da apresentação, um passo por slide. Em cada um: aperte o botão e avance no seu ritmo com "Próximo passo". Depois treine a frase. Total de uns 10 minutos.</p>
+<div class="dots" id="dots"></div>
+<div class="card">
+ <div class="stage">
+  <div><div id="pic"></div><div id="contw"></div></div>
+  <div>
+   <div class="meta" id="meta"></div>
+   <h2 id="ttl"></h2>
+   <ul id="pts"></ul>
+   <div class="say"><b>Fale assim</b><span id="say"></span></div>
+  </div>
+ </div>
+</div>
+<div class="nav"><button id="prev">← Anterior</button><button id="next">Próximo →</button></div>
+<p class="foot" id="foot">Tempos aproximados, só para ter ordem de grandeza.<span id="full"> Quer testar mais casos? <a href="simulador.html">Abra o simulador completo</a>.</span></p>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+let Q=[],QN=0;const later=(ms,f)=>{Q.push(f);QN++;};
+const upd=()=>{const w=$('#contw');if(!w)return;const done=QN-Q.length;w.innerHTML=Q.length?`<button class="act nx" id="cont">Próximo passo → <span>(${done+1} de ${QN+1})</span></button>`:'';};
+const stop=()=>{Q=[];QN=0;upd();};
+const bolt=(x,y,c='var(--red)')=>`<path d="M${x-6} ${y-16} L${x+5} ${y-2} L${x-3} ${y-1} L${x+7} ${y+16}" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"/>`;
+const brk=(x,y,open)=>`<rect x="${x-11}" y="${y-11}" width="22" height="22" rx="2" class="br ${open?'op':''}"/>`;
+const tag=(x,y,w,t,cls='')=>`<rect x="${x}" y="${y}" width="${w}" height="26" rx="5" class="tag ${cls}"/><text x="${x+w/2}" y="${y+19}" class="tagt">${t}</text>`;
+const tcV=(x,y)=>`<circle cx="${x}" cy="${y-5}" r="7" class="tc"/><circle cx="${x}" cy="${y+5}" r="7" class="tc"/>`;
+
+/* passo 1: cada disjuntor com seu 50/51 */
+function sv1(s){
+ const F=[160,250,340];
+ let o=`<svg viewBox="0 0 400 310" role="img" aria-label="Barra com três alimentadores, cada um com seu relé 50/51">`;
+ o+=`<circle cx="70" cy="28" r="15" class="tc"/><path d="M61 28 q4.5 -9 9 0 t9 0" class="wire"/><line x1="70" y1="43" x2="70" y2="130" class="wire"/>${brk(70,86,false)}<text x="88" y="92">entrada</text>`;
+ o+=`<line x1="40" y1="130" x2="370" y2="130" class="bus"/>`;
+ F.forEach((x,i)=>{const me=i===1;o+=`<line x1="${x}" y1="130" x2="${x}" y2="262" class="wire"/>${brk(x,168,me&&s.open)}${tcV(x,210)}${tag(x-68,197,52,'50/51',me&&s.trip?'on':'')}<path d="M${x-9} 262 L${x+9} 262 L${x} 276Z" fill="var(--ink)"/><text x="${x}" y="300" text-anchor="middle">A${i+1}</text>`;});
+ if(s.fault){if(!s.open)o+=`<polyline class="flow" points="70,43 70,130 250,130 250,240"/>`;o+=bolt(250,242,s.open?'var(--mu)':'var(--red)');}
+ return o+'</svg>';
+}
+/* passo 5a: barra isolada */
+function sv5a(s){
+ let o=`<svg viewBox="0 0 400 270" role="img" aria-label="Cubículo com carcaça aterrada em um ponto através de um TC">`;
+ o+=`<rect x="50" y="24" width="300" height="150" rx="10" fill="var(--soft)" stroke="var(--ink)" stroke-width="2.5"/><text x="66" y="50">carcaça do cubículo</text>`;
+ o+=`<line x1="100" y1="100" x2="290" y2="100" class="bus"/><text x="100" y="134">barra</text>`;
+ o+=`<line x1="200" y1="174" x2="200" y2="238" class="wire"/>${tcV(200,206)}${tag(218,193,46,'64',s.trip?'on':'')}`;
+ o+=`<line x1="178" y1="238" x2="222" y2="238" class="wire"/><line x1="186" y1="246" x2="214" y2="246" class="wire"/><line x1="194" y1="254" x2="206" y2="254" class="wire"/><text x="232" y="252">malha de terra</text>`;
+ if(s.fault){if(!s.open)o+=`<polyline class="flow" points="300,100 350,100 350,174 200,174 200,238"/>`;o+=bolt(322,100,s.open?'var(--mu)':'var(--red)');}
+ return o+'</svg>';
+}
+/* passo 5b: bloqueio */
+function sv5b(s){
+ const F=[120,280];
+ let o=`<svg viewBox="0 0 400 290" role="img" aria-label="Esquema de bloqueio: disjuntor geral e dois alimentadores">`;
+ o+=`<line x1="200" y1="14" x2="200" y2="120" class="wire"/>${brk(200,62,s.gOpen)}<text x="184" y="68" text-anchor="end">geral</text>${tag(218,49,40,'50',s.g)}`;
+ o+=`<line x1="70" y1="120" x2="330" y2="120" class="bus"/>`;
+ F.forEach((x,i)=>{o+=`<line x1="${x}" y1="120" x2="${x}" y2="258" class="wire"/>${brk(x,162,i===0&&s.fOpen)}${tag(x+16,149,40,'50',i===0?s.f:'')}<path d="M${x-9} 258 L${x+9} 258 L${x} 272Z" fill="var(--ink)"/><text x="${x-16}" y="250" text-anchor="end">A${i+1}</text>`;});
+ if(s.block)o+=`<path d="M156 149 C156 100 238 110 238 80" fill="none" stroke="var(--amb)" stroke-width="3.5" stroke-dasharray="7 5"/><path d="M231 86 L238 74 L245 86Z" fill="var(--amb)"/><text x="266" y="106" style="font-weight:700;fill:var(--amb)">bloqueio</text>`;
+ if(s.fault==='out'){if(!s.fOpen)o+=`<polyline class="flow" points="200,14 200,120 120,120 120,214"/>`;o+=bolt(120,216,s.fOpen?'var(--mu)':'var(--red)');}
+ if(s.fault==='bus'){if(!s.gOpen)o+=`<polyline class="flow" points="200,14 200,120 240,120"/>`;o+=bolt(246,120,s.gOpen?'var(--mu)':'var(--red)');}
+ return o+'</svg>';
+}
+/* passo 7: zona morta */
+function sv7(s){
+ let o=`<svg viewBox="0 0 400 170" role="img" aria-label="Zona morta entre o TC e o disjuntor">`;
+ o+=`<line x1="14" y1="80" x2="350" y2="80" class="wire"/><line x1="356" y1="30" x2="356" y2="130" class="bus"/><text x="14" y="62">vem da linha</text><text x="356" y="156" text-anchor="middle">barra</text>`;
+ o+=`<circle cx="124" cy="80" r="9" class="tc"/><circle cx="136" cy="80" r="9" class="tc"/><text x="130" y="112" text-anchor="middle">TC</text>`;
+ o+=`${brk(260,80,s.open)}<text x="260" y="112" text-anchor="middle">disjuntor</text>`;
+ o+=`<line x1="130" y1="134" x2="260" y2="134" stroke="var(--red)" stroke-width="2"/><line x1="130" y1="126" x2="130" y2="142" stroke="var(--red)" stroke-width="2"/><line x1="260" y1="126" x2="260" y2="142" stroke="var(--red)" stroke-width="2"/><text x="195" y="162" text-anchor="middle" style="fill:var(--red);font-weight:700">zona morta</text>`;
+ o+=`<polyline class="flow" points="14,80 195,80"/>${bolt(195,80)}`;
+ return o+'</svg>';
+}
+
+const STEPS=[
+ {sl:22,t:'1 min 15 s',ttl:'Cada disjuntor tem o seu próprio 50/51',
+  pts:['É a segunda linha de proteção, atrás da 87B.','Cada relé olha só o seu circuito e só abre o seu disjuntor.','Não confundir com o slide 15: lá um único 50/51 recebia a soma dos TCs e fazia o papel da 87B.'],
+  say:'Nenhuma proteção é infalível. Por isso, cada disjuntor também tem 50/51 de fase e 50/51N de neutro: a segunda linha, atrás da 87B. Diferente do slide 15, aqui cada relé enxerga só o seu circuito.',
+  pic:()=>`<div id="d"></div><button class="act" id="b1">Curto no A2</button><button class="act alt" id="r1">Recomeçar</button><div class="status" id="s"></div>`,
+  init(){const d=$('#d'),s=$('#s'),show=x=>d.innerHTML=sv1(x);show({});
+   $('#b1').onclick=()=>{stop();show({fault:1});s.textContent='Curto no alimentador A2. A corrente de falta passa pelo TC do A2...';
+    later(900,()=>{show({fault:1,trip:1});s.textContent='O 50/51 do A2 vê a corrente no seu próprio TC e manda abrir.';});
+    later(1900,()=>{show({fault:1,trip:1,open:1});s.textContent='Só o disjuntor do A2 abriu. A1 e A3 continuam ligados.';});};
+   $('#r1').onclick=()=>{stop();show({});s.textContent='';};}},
+ {sl:23,t:'1 min 30 s',ttl:'Cada função olha para um tipo de problema',
+  pts:['Toque numa situação e veja qual função percebe o problema.','Truque: 50 = na hora, 51 = espera, N = terra, Q e 46 = desequilíbrio.'],
+  say:'O 50 atua na hora, o 51 espera conforme uma curva. O N olha as faltas à terra. O Q e o 46 olham desequilíbrio; o 46 pega principalmente fase aberta.',
+  pic:()=>`<div class="tabs" id="sit"><button class="act alt" data-k="0">Curto forte, bem perto</button><button class="act alt" data-k="1">Corrente alta, não extrema</button><button class="act alt" data-k="2">Fase encostou na terra</button><button class="act alt" data-k="3">Um cabo rompeu</button></div>
+   <div class="grid2" id="fns">${[['50','Instantânea de fase','Atua na hora, sem atraso intencional.'],['51','Temporizada de fase','Espera conforme a curva: quanto maior a corrente, mais rápido.'],['50N / 51N','Neutro','Faltas que envolvem a terra (corrente residual).'],['Q e 46','Sequência negativa e desbalanceamento','Desequilíbrio. O 46 detecta fase aberta.']].map(f=>`<div class="fn"><div class="c">${f[0]}</div><div class="n">${f[1]}</div><div class="d">${f[2]}</div></div>`).join('')}</div><div class="status" id="s">Escolha uma situação acima.</div>`,
+  init(){const W=['A corrente fica muito alta: o 50 atua na hora.','O 51 espera um pouco, conforme a curva, para deixar o relé mais perto do defeito agir primeiro.','Aparece corrente residual (a soma das três fases deixa de ser zero): quem vê é o N.','Não tem curto, a corrente nem sobe, então 50 e 51 não veem nada. Mas o sistema fica desequilibrado: quem percebe é o 46 (e o Q).'];
+   $('#sit').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;
+    document.querySelectorAll('#sit button').forEach(x=>x.classList.toggle('on',x===b));
+    document.querySelectorAll('#fns .fn').forEach((f,i)=>f.classList.toggle('hi',i===k));$('#s').textContent=W[k];};}},
+ {sl:24,t:'1 min 45 s',ttl:'E se o disjuntor não abrir?',
+  pts:['50BF: confere se ainda passa corrente. 62BF: conta o tempo.','86BF: o relé que abre os disjuntores vizinhos e trava.','No mesmo slide aparecem o 64 e a 67G, que estão no passo do slide 26.'],
+  say:'A proteção manda abrir, mas o disjuntor travou. A 50BF vê que ainda tem corrente, o 62BF conta o tempo, e o 86BF abre os disjuntores vizinhos para eliminar o defeito. Embaixo, o 64 protege a carcaça do cubículo e a 67G vê o sentido da falta à terra.',
+  pic:()=>`<div class="clock" id="ck">0 ms</div><div class="chain" id="ch">${[['1','A proteção manda o disjuntor abrir'],['2','O disjuntor travou: não abriu'],['3','50BF: ainda tem corrente? 62BF: passou o tempo?'],['4','86BF abre os vizinhos: falta eliminada']].map(x=>`<div class="st"><span class="i">${x[0]}</span><span>${x[1]}</span></div>`).join('')}</div><button class="act" id="b3">Ver acontecer</button><div class="status" id="s"></div>`,
+  init(){const st=[...document.querySelectorAll('#ch .st')],ck=$('#ck'),s=$('#s');
+   const set=(i,c,ms,txt)=>{st[i].className='st '+c;ck.textContent=ms+' ms';s.textContent=txt;};
+   $('#b3').onclick=()=>{stop();st.forEach(x=>x.className='st');
+    set(0,'on',0,'Uma falta: a proteção manda abrir.');
+    later(1000,()=>set(1,'bad',50,'Deveria abrir em uns 50 ms, mas travou.'));
+    later(2200,()=>set(2,'on',150,'A 50BF confere: passou o tempo do 62BF e a corrente continua. O disjuntor falhou!'));
+    later(3400,()=>set(3,'ok',200,'O 86BF abre os disjuntores vizinhos. Saiu mais coisa, mas a falta foi eliminada.'));};}},
+ {sl:25,t:'1 min',ttl:'Cinco funções, cinco papéis',
+  pts:['É o resumo do que vimos. Não leia a tabela: dê o papel de cada uma.','Use o modo treino: esconda as descrições e tente falar antes de tocar.'],
+  say:'Resumindo: a 87B é a proteção principal; a 50BF cuida do disjuntor que falha; o 86 executa a abertura e trava; o 64 vê falta para a carcaça; e a 67G vê o sentido da falta à terra.',
+  pic:()=>`<div class="grid2" id="cards">${[['87B','O segurança principal','Rápida e seletiva: só desliga a barra se a falta for dentro dela.'],['50BF','O fiscal do disjuntor','Se um disjuntor não abrir, desliga os vizinhos.'],['86','A trava','Executa a abertura e não deixa religar até alguém verificar.'],['64','O vigia da carcaça','Falta para a carcaça em cubículos.'],['67G','A bússola','Diz para que lado está a falta à terra.']].map(f=>`<div class="fn"><div class="c">${f[0]}</div><div class="n">${f[1]}</div><div class="d">${f[2]}</div></div>`).join('')}</div><button class="act alt" id="b4">Modo treino: esconder</button><div class="status" id="s"></div>`,
+  init(){const g=$('#cards'),b=$('#b4');
+   b.onclick=()=>{const on=g.classList.toggle('train');b.textContent=on?'Mostrar tudo':'Modo treino: esconder';b.classList.toggle('on',on);g.querySelectorAll('.fn').forEach(f=>f.classList.remove('show'));$('#s').textContent=on?'Fale o papel de cada uma e toque no cartão para conferir.':'';};
+   g.onclick=e=>{const f=e.target.closest('.fn');if(f&&g.classList.contains('train'))f.classList.add('show');};}},
+ {sl:26,t:'1 min 15 s',ttl:'Duas soluções para barras em cubículos',
+  pts:['Barra isolada: a carcaça só toca a terra em um ponto, com um TC. O 64 mede essa corrente.','Bloqueio: em subestação multiaterrada, quem vê a falta na saída avisa o geral para não abrir.','Aqui "bloqueio" é o nome do esquema, não o relé 86.'],
+  say:'Na barra isolada, a carcaça é aterrada em um único ponto, passando por um TC: a falta para a carcaça passa por ele e o 64 atua. Em subestações multiaterradas usa-se o bloqueio: o alimentador que vê a falta avisa o disjuntor geral para não abrir. Se ninguém avisar, a falta está na barra e o geral abre.',
+  pic:()=>`<div class="tabs"><button class="act alt on" id="ta">Barra isolada (64)</button><button class="act alt" id="tb">Bloqueio</button></div><div id="d"></div><div id="bt"></div><div class="status" id="s"></div>`,
+  init(){const d=$('#d'),bt=$('#bt'),s=$('#s');
+   const A=()=>{stop();$('#ta').classList.add('on');$('#tb').classList.remove('on');d.innerHTML=sv5a({});s.textContent='';
+    bt.innerHTML='<button class="act" id="x1">Falta na carcaça</button>';
+    $('#x1').onclick=()=>{stop();d.innerHTML=sv5a({fault:1});s.textContent='A barra encostou na carcaça. A corrente só tem um caminho para a terra: pelo TC.';
+     later(1100,()=>{d.innerHTML=sv5a({fault:1,trip:1});s.textContent='O 64 vê essa corrente e manda abrir a barra.';});
+     later(2100,()=>{d.innerHTML=sv5a({fault:1,trip:1,open:1});s.textContent='Barra desligada: falta para a carcaça eliminada.';});};};
+   const B=()=>{stop();$('#tb').classList.add('on');$('#ta').classList.remove('on');d.innerHTML=sv5b({});s.textContent='';
+    bt.innerHTML='<button class="act" id="x2">Falta na saída A1</button><button class="act" id="x3">Falta na barra</button>';
+    $('#x2').onclick=()=>{stop();d.innerHTML=sv5b({fault:'out'});s.textContent='Falta no A1. O geral e o A1 veem a corrente.';
+     later(1000,()=>{d.innerHTML=sv5b({fault:'out',f:'on',g:'w',block:1});s.textContent='O A1 manda bloqueio ao geral: "a falta é na minha saída, não abra".';});
+     later(2200,()=>{d.innerHTML=sv5b({fault:'out',f:'on',g:'w',block:1,fOpen:1});s.textContent='Só o A1 abriu. O geral ficou ligado e o A2 continua funcionando.';});};
+    $('#x3').onclick=()=>{stop();d.innerHTML=sv5b({fault:'bus',g:'w'});s.textContent='Falta na barra. O geral vê corrente e espera um instante por um bloqueio...';
+     later(1500,()=>{d.innerHTML=sv5b({fault:'bus',g:'on'});s.textContent='Ninguém bloqueou, porque nenhum alimentador viu a falta. Então ela está na barra: o geral manda abrir.';});
+     later(2500,()=>{d.innerHTML=sv5b({fault:'bus',g:'on',gOpen:1});s.textContent='Geral aberto: falta na barra eliminada.';});};};
+   $('#ta').onclick=A;$('#tb').onclick=B;A();}},
+ {sl:27,t:'1 min 30 s',ttl:'Velocidade na principal, segurança nas demais',
+  pts:['A 87B atua primeiro e abre todos os disjuntores da barra.','Se um disjuntor falha, a 50BF abre os vizinhos.','Se tudo falhar, a retaguarda cobre a barra, mas com atraso.'],
+  say:'A 87B atua primeiro, para faltas dentro da zona, e abre todos os disjuntores da barra. Se um disjuntor não abre, a 50BF abre os adjacentes. E se tudo falhar, a retaguarda, como a 4ª zona dos relés de distância, cobre a barra, porém com atraso.',
+  pic:()=>`<div class="lad" id="lad">${[['1. 87B','cerca de 15 ms',18,'Proteção principal: rápida e seletiva.'],['2. 50BF','cerca de 150 ms',48,'Entra se um disjuntor não abrir.'],['3. Retaguarda','cerca de 1 s',92,'4ª zona de distância ou sobrecorrente: lenta, mas resolve.']].map(r=>`<div class="rw"><div class="top"><span>${r[0]}</span><span>${r[1]}</span></div><div class="bar"><i style="width:${r[2]}%"></i></div><div class="w">${r[3]}</div></div>`).join('')}</div><button class="act" id="b6">E se falhar?</button><div class="status" id="s"></div>`,
+  init(){let k=0;const R=[...document.querySelectorAll('#lad .rw')],b=$('#b6'),s=$('#s');
+   const M=['Tudo normal: a 87B resolve em milissegundos.','A 87B mandou abrir, mas um disjuntor travou: a 50BF resolve.','Nem a 50BF funcionou: sobra a retaguarda, bem mais lenta.'];
+   const show=()=>{R.forEach((r,i)=>r.className='rw '+(i<k?'fail':i===k?'win':''));s.textContent=M[k];b.textContent=k<2?'E se falhar?':'Recomeçar';};
+   b.onclick=()=>{k=(k+1)%3;show();};show();}},
+ {sl:28,t:'1 min 15 s',ttl:'O que um bom relé 87B precisa ter',
+  pts:['Segurança: não atuar em falta externa, mesmo com TC saturado, e supervisionar TCs e TPs.','Topologia: ler as seccionadoras para saber quais circuitos estão em cada barra.','Cobertura: tratar a zona morta e incluir a falha de disjuntor.'],
+  say:'Segurança: não atuar em falta externa, mesmo com saturação, e supervisionar TCs e TPs. Topologia: ler o estado das seccionadoras e ajustar as zonas à configuração real. Cobertura: tratar a zona morta, o trecho entre o TC e o disjuntor, e incorporar a falha de disjuntor.',
+  pic:()=>`<div id="d"></div><button class="act" id="b7">Abrir o disjuntor</button><button class="act alt" id="r7">Recomeçar</button><div class="status" id="s">Falta entre o TC e o disjuntor: a zona morta.</div>`,
+  init(){const d=$('#d'),s=$('#s');d.innerHTML=sv7({});
+   $('#b7').onclick=()=>{d.innerHTML=sv7({open:1});s.textContent='O disjuntor abriu, mas a falta continua: ela é alimentada pela linha, do lado do TC. Abrir a barra não resolve. É preciso abrir o outro terminal da linha.';};
+   $('#r7').onclick=()=>{d.innerHTML=sv7({});s.textContent='Falta entre o TC e o disjuntor: a zona morta.';};}}
+];
+let cur=0;
+try{const v=+localStorage.getItem('pbStep');if(v>=0&&v<STEPS.length)cur=v}catch(e){}
+if(location.hash.startsWith('#slide-')){const n=STEPS.findIndex(x=>'#slide-'+x.sl===location.hash);if(n>=0)cur=n;}
+$('#dots').innerHTML=STEPS.map((x,i)=>`<button data-i="${i}" aria-label="Slide ${x.sl}">${x.sl}</button>`).join('');
+function go(i){stop();cur=Math.max(0,Math.min(STEPS.length-1,i));const S=STEPS[cur];
+ $('#meta').textContent=`Slide ${S.sl}, cerca de ${S.t}`;$('#ttl').textContent=S.ttl;
+ $('#pts').innerHTML=S.pts.map(p=>`<li>${p}</li>`).join('');$('#say').textContent='"'+S.say+'"';
+ $('#pic').innerHTML=S.pic();S.init();
+ document.querySelectorAll('#dots button').forEach((b,j)=>b.classList.toggle('on',j===cur));
+ $('#prev').disabled=cur===0;$('#next').disabled=cur===STEPS.length-1;
+ try{localStorage.setItem('pbStep',cur)}catch(e){}}
+$('#pic').addEventListener('click',e=>{if(e.target.closest('.act'))setTimeout(upd,0);});
+$('#contw').onclick=e=>{if(!e.target.closest('#cont'))return;const f=Q.shift();f&&f();upd();if(!Q.length){QN=0;}};
+$('#dots').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i);};
+$('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1);});
+go(cur);
+}
+</script>
+</body>
+</html>
