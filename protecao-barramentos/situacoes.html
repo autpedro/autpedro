@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>87B, 50/51 e 50BF juntos</title>
+<meta name="claude:search" content="Simulação simples, passo a passo, de uma barra com entrada e três alimentadores. A pessoa escolhe onde é a falta, se a 87B falha e se algum disjuntor trava, e avança clicando para ver a 87B, o 50/51 de cada circuito e a falha de disjuntor (62BF, 50BF e 86BF) atuando, com explicação de cada passo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm, one thing at a time
+   IDEA a substation operator screen reduced to the essentials: one single-line diagram with relay tags
+   PICTURE the diagram: source, entrada, bus, three feeders, each with 50/51 and BF tags, 87B box on top
+   COLOUR steel ground, white card, black ink, red fault/trip, amber counting, green open/ok
+   TYPE Inter Tight headings and readouts, Inter text
+   LAYOUT laptop: choices on top, diagram left and step panel right; phone: choices, diagram, step */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--pn:light-dark(#fff,#20252a);--ink:light-dark(#0b0d0f,#eef1f3);--mu:light-dark(#5a636b,#9aa4ad);--ln:light-dark(#c3cad0,#363d44);--soft:light-dark(#eef1f3,#2a3036);--red:#e8251a;--amb:light-dark(#c98600,#f2b01e);--grn:light-dark(#178a48,#3cc47a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(18px,3vw,36px) max(3vw,16px) 40px}
+h1{font:700 clamp(28px,4vw,40px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.sub{margin:0 0 16px;color:var(--mu)}
+.ch{display:grid;gap:10px;margin-bottom:16px}
+@media(min-width:860px){.ch{grid-template-columns:auto auto auto;justify-content:start;gap:24px}}
+.ch b{display:block;font-size:14px;margin-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.row button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);cursor:pointer}
+.row button.on{background:var(--ink);color:var(--pn);border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:clamp(14px,2.5vw,24px)}
+.stage{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.stage{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}
+svg text{font:500 17px Inter,sans-serif;fill:var(--ink)}
+.wire{stroke:var(--ink);stroke-width:2.5;fill:none}
+.bus{stroke:var(--ink);stroke-width:8;stroke-linecap:round}
+.br{fill:var(--ink);stroke:var(--ink);stroke-width:2.5}
+.br.op{fill:var(--pn);stroke:var(--grn);stroke-width:4}
+.br.st{stroke:var(--amb);stroke-width:5}
+.tc{fill:none;stroke:var(--ink);stroke-width:2.5}
+.tg{fill:var(--soft);stroke:var(--ln)}
+.tg.count{fill:var(--amb);stroke:var(--amb)}.tg.trip{fill:var(--red);stroke:var(--red)}.tg.quiet{fill:var(--pn);stroke:var(--grn);stroke-width:3}.tg.fail{fill:var(--soft);stroke:var(--red);stroke-width:3;stroke-dasharray:5 4}
+.tt{font:700 15px "Inter Tight",Inter,sans-serif!important;text-anchor:middle}
+.tg.trip+.tt{fill:#fff}.tg.count+.tt{fill:#111}
+.flow{stroke:var(--red);stroke-width:6;fill:none;opacity:.7;stroke-dasharray:12 8;animation:fl .6s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-20}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mu);margin-top:8px}
+.leg i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.clock{font:700 clamp(36px,6vw,52px)/1 "Inter Tight",Inter,sans-serif;white-space:nowrap}
+.cnt{font-size:14px;color:var(--mu);margin:4px 0 12px}
+.txt{font-size:18px;min-height:150px}
+.go{width:100%;font:700 17px "Inter Tight",Inter,sans-serif;border:0;border-radius:8px;min-height:52px;cursor:pointer;background:var(--red);color:#fff;margin-top:12px}
+.go.sec{background:var(--ink);color:var(--pn)}
+.res{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--soft);font-weight:600;display:none}
+.res.show{display:block}
+.note{font-size:15px;color:var(--mu);margin-top:16px}
+.note a{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>87B, 50/51 e 50BF juntos</h1>
+<p class="sub">Escolha onde é a falta e o que falha. Depois avance um passo por vez e leia o que cada relé faz.</p>
+<div class="ch">
+ <div><b>Onde é a falta?</b><div class="row" id="loc"><button data-v="bus">Na barra</button><button data-v="A1">A1</button><button data-v="A2">A2</button><button data-v="A3">A3</button></div></div>
+ <div><b>A 87B funciona?</b><div class="row" id="f87"><button data-v="0">Sim</button><button data-v="1">Não, com defeito</button></div></div>
+ <div><b>Algum disjuntor trava?</b><div class="row" id="stk"><button data-v="none">Nenhum</button><button data-v="E">DJ-E</button><button data-v="A1">DJ-A1</button><button data-v="A2">DJ-A2</button><button data-v="A3">DJ-A3</button></div></div>
+</div>
+<div class="card">
+ <div class="stage">
+  <div>
+   <div id="d"></div>
+   <div class="leg"><span><i style="background:var(--soft);border:1px solid var(--ln)"></i>Parado</span><span><i style="background:var(--amb)"></i>Contando o tempo</span><span><i style="background:var(--red)"></i>Atuou</span><span><i style="border:3px solid var(--grn)"></i>Conferiu: tudo ok</span></div>
+   <div class="leg"><span><b>BF</b> = falha de disjuntor: 62BF (tempo) + 50BF (corrente)</span></div>
+  </div>
+  <div>
+   <div class="clock" id="ck">0 ms</div>
+   <div class="cnt" id="cnt"></div>
+   <div class="txt" id="tx"></div>
+   <button class="go" id="go">Começar</button>
+   <div class="res" id="res"></div>
+  </div>
+ </div>
+</div>
+<p class="note">Tempos aproximados: 87B ~15 ms, 50 ~40 ms, abertura do disjuntor ~50 ms, 62BF ~150 ms, 51 da entrada ~450 ms. <a href="index.html">Voltar à explicação por slide</a>.</p>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const F=['A1','A2','A3'],X={E:70,A1:180,A2:280,A3:380};
+let c={loc:'bus',f87:false,stuck:'none'},steps=[],i=-1;
+
+function build(c){
+ const isF=F.includes(c.loc),out=[];
+ const S={open:[],trav:[],tag:{},b87:''};
+ const op=k=>S.open.includes(k);
+ const fed=()=>!op('R')&&!op('E')&&(!isF||!op(c.loc));
+ const carries=k=>k==='E'||k===c.loc;
+ const push=(t,txt)=>out.push({t,txt,s:{...JSON.parse(JSON.stringify(S)),fed:fed()}});
+ const nm=k=>k==='R'?'DJ-R':'DJ-'+k;
+ push(0,isF?`Curto no alimentador ${c.loc}. A corrente vem da fonte, passa pelo DJ-E, pela barra e pelo DJ-${c.loc} até o defeito. Os outros alimentadores não veem nada.`
+  :'Curto na barra. A corrente vem da fonte, passa pelo DJ-E e vai direto para a barra. Pelos alimentadores não passa corrente de falta: a carga não alimenta o curto.');
+ let cmd,t0;
+ if(!isF&&!c.f87){
+  S.b87='trip';S.tag.E50='count';cmd=['E','A1','A2','A3'];cmd.forEach(k=>S.tag[k+'BF']='count');t0=15;
+  push(15,'A 87B compara os TCs: entra corrente pela entrada e não sai por nenhum alimentador. A falta está dentro da barra, então ela manda abrir os 4 disjuntores. O 62BF de cada um começa a contar. O 51 da entrada também vê a corrente e começa a contar, mas ele é bem mais lento.');
+ }else if(!isF){
+  S.b87='fail';S.tag.E50='count';
+  push(15,'A 87B está com defeito e não atua. Quem mais vê a corrente? Só o 50/51 da entrada, porque é por ele que a corrente passa. Ele começa a contar com atraso (coordenação). Os 50/51 dos alimentadores não veem nada.');
+  S.tag.E50='trip';S.tag.EBF='count';cmd=['E'];t0=450;
+  push(450,'O 51 da entrada termina de contar e manda abrir o DJ-E. É a segunda linha: resolve, mas bem mais devagar que a 87B. O 62BF do DJ-E começa a contar.');
+ }else{
+  S.b87=c.f87?'fail':'quiet';S.tag.E50='count';S.tag[c.loc+'50']='count';
+  push(2,c.f87?'A 87B está com defeito, mas aqui não faz diferença: a falta é fora da barra, e ela não deveria atuar de qualquer jeito. O 50/51 do '+c.loc+' e o da entrada veem a corrente e começam a contar.'
+   :`A 87B compara: a corrente entra pelo TC da entrada e sai pelo TC do ${c.loc}. A soma dá zero, então a falta é fora da barra e a 87B fica quieta. O 50/51 do ${c.loc} e o da entrada veem a corrente e começam a contar.`);
+  S.tag[c.loc+'50']='trip';S.tag[c.loc+'BF']='count';cmd=[c.loc];t0=40;
+  push(40,`O 50 do ${c.loc} atua: corrente muito alta no seu TC. Ele manda abrir só o DJ-${c.loc}, e o 62BF do DJ-${c.loc} começa a contar. O 51 da entrada continua esperando: ele é mais lento de propósito, para o ${c.loc} agir primeiro.`);
+ }
+ const ok=cmd.filter(k=>k!==c.stuck),st=cmd.includes(c.stuck)?c.stuck:null;
+ ok.forEach(k=>S.open.push(k));if(st)S.trav.push(st);
+ let tx=(ok.length?ok.map(nm).join(', ')+(ok.length>1?' abriram.':' abriu.'):'')+(st?` O ${nm(st)} recebeu a ordem, mas travou!`:'');
+ tx+=fed()?' A falta continua sendo alimentada.':' Não passa mais corrente: a falta foi eliminada.';
+ let rr='';if(!fed()&&S.tag.E50==='count'){S.tag.E50='';rr=' O 51 da entrada, que ainda contava, desiste e rearma.';}
+ push(t0+50,tx+rr);
+ const tb=t0+150;
+ ok.forEach(k=>S.tag[k+'BF']='quiet');
+ if(st&&carries(st)){
+  S.tag[st+'BF']='trip';
+  const nb=st==='E'?['R']:['E',...F.filter(k=>k!==st&&!op(k))];
+  push(tb,`O 62BF do ${nm(st)} terminou de contar E a 50BF ainda vê corrente nele: o disjuntor falhou. Então o 86BF manda abrir os vizinhos, que ainda alimentam a falta: `+nb.map(k=>k==='R'?'o DJ-R, do outro lado da linha (por sinal de comunicação)':nm(k)).join(', ')+'.');
+  nb.forEach(k=>S.open.push(k));if(S.tag.E50==='count')S.tag.E50='';
+  push(tb+(st==='E'?70:50),nb.map(nm).join(', ')+(nb.length>1?' abriram.':' abriu.')+' Agora a falta foi eliminada. Saiu mais coisa do que o normal, mas o defeito não ficou alimentado.');
+ }else{
+  if(st)S.tag[st+'BF']='quiet';
+  push(tb,'Os 62BF terminaram de contar. A 50BF de cada disjuntor confere: não passa mais corrente, então todos abriram (ou não têm corrente de falta). O 86BF não precisa atuar.'+(st?` O ${nm(st)} travou, mas por ele não passa corrente de falta, porque a carga não alimenta o curto. A 50BF vê zero e não faz nada, e nem precisa.`:''));
+ }
+ const unused=c.stuck!=='none'&&!cmd.includes(c.stuck);
+ const last=out[out.length-1].s,opened=last.open;
+ const tEnd=out.find(x=>!x.s.fed)?.t;
+ const what=opened.includes('R')?'a barra inteira e o terminal remoto (DJ-R)':opened.includes('E')?'a barra inteira':'só o '+c.loc;
+ return{out,sum:`Resultado: saiu ${what}, em ${tEnd} ms.`+(unused?` O DJ-${c.stuck} travado não fez diferença: ninguém mandou ele abrir.`:'')};
+}
+
+const brk=(x,y,id,s)=>`<rect x="${x-11}" y="${y-11}" width="22" height="22" rx="2" class="br ${s.open.includes(id)?'op':''} ${s.trav.includes(id)||c.stuck===id?'st':''}"/>`;
+const tag=(x,y,t,cl)=>`<rect x="${x}" y="${y}" width="54" height="26" rx="5" class="tg ${cl||''}"/><text x="${x+27}" y="${y+19}" class="tt">${t}</text>`;
+function draw(s,live){
+ let o=`<svg viewBox="0 0 430 340" role="img" aria-label="Diagrama da barra com entrada e três alimentadores">`;
+ o+=`<circle cx="70" cy="22" r="15" class="tc"/><path d="M61 22 q4.5 -9 9 0 t9 0" class="wire"/><line x1="70" y1="37" x2="70" y2="160" class="wire"/>`;
+ o+=brk(70,56,'R',s)+`<text x="54" y="62" text-anchor="end">DJ-R</text>`+brk(70,108,'E',s)+`<text x="54" y="114" text-anchor="end">DJ-E</text>`;
+ o+=tag(88,82,'50/51',s.tag.E50)+tag(88,114,'BF',s.tag.EBF);
+ const b={trip:['var(--red)','#fff','ATUOU'],quiet:['var(--pn)','var(--ink)','quieta'],fail:['var(--soft)','var(--red)','com defeito'],'':['var(--soft)','var(--ink)','vigiando']}[s.b87||''];
+ o+=`<rect x="262" y="14" width="156" height="66" rx="8" fill="${b[0]}" stroke="${s.b87==='quiet'?'var(--grn)':s.b87==='fail'||s.b87==='trip'?'var(--red)':'var(--ln)'}" stroke-width="3" ${s.b87==='fail'?'stroke-dasharray="6 4"':''}/><text x="340" y="44" text-anchor="middle" style="font:700 22px 'Inter Tight',Inter,sans-serif;fill:${b[1]}">87B</text><text x="340" y="68" text-anchor="middle" style="fill:${b[1]};font-size:15px">${b[2]}</text>`;
+ o+=`<line x1="40" y1="160" x2="410" y2="160" class="bus"/><text x="410" y="146" text-anchor="end">barra</text>`;
+ F.forEach(k=>{const x=X[k];o+=`<line x1="${x}" y1="160" x2="${x}" y2="296" class="wire"/>`+brk(x,198,k,s)+`<circle cx="${x}" cy="231" r="7" class="tc"/><circle cx="${x}" cy="241" r="7" class="tc"/>`+tag(x-68,185,'50/51',s.tag[k+'50'])+tag(x-68,217,'BF',s.tag[k+'BF'])+`<path d="M${x-9} 296 L${x+9} 296 L${x} 310Z" fill="var(--ink)"/><text x="${x}" y="334" text-anchor="middle">${k}</text>`;});
+ const isF=F.includes(c.loc),fx=isF?X[c.loc]:130,fy=isF?272:160;
+ if(live&&s.fed)o+=`<polyline class="flow" points="70,37 70,160 ${fx},160${isF?` ${fx},${fy-6}`:''}"/>`;
+ o+=`<path d="M${fx-6} ${fy-16} L${fx+5} ${fy-2} L${fx-3} ${fy-1} L${fx+7} ${fy+16}" fill="none" stroke="${!live?'var(--red)':s.fed?'var(--red)':'var(--mu)'}" stroke-width="4" stroke-linejoin="round" ${live?'':'stroke-dasharray="4 3"'}/>`;
+ $('#d').innerHTML=o+'</svg>';
+}
+const S0={open:[],trav:[],tag:{},b87:'',fed:false};
+let R=null;
+function reset(){i=-1;R=build(c);steps=R.out;draw(S0,false);$('#ck').textContent='0 ms';$('#cnt').textContent='';
+ $('#tx').textContent='Pense antes: quem vai atuar e o que vai desligar? Depois clique em Começar.';$('#go').textContent='Começar';$('#go').className='go';$('#res').className='res';
+ [['#loc',c.loc],['#f87',c.f87?'1':'0'],['#stk',c.stuck]].forEach(([g,v])=>document.querySelectorAll(g+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)));}
+function step(){
+ if(i>=steps.length-1){reset();return;}
+ i++;const e=steps[i];draw(e.s,true);$('#ck').textContent=e.t+' ms';$('#tx').textContent=e.txt;$('#cnt').textContent=`Passo ${i+1} de ${steps.length}`;
+ const end=i===steps.length-1;$('#go').textContent=end?'Recomeçar':'Próximo passo →';$('#go').className='go'+(end?'':' sec');
+ $('#res').textContent=R.sum;$('#res').className='res'+(end?' show':'');}
+$('#go').onclick=step;
+$('#loc').onclick=e=>{const b=e.target.closest('button');if(b){c.loc=b.dataset.v;reset();}};
+$('#f87').onclick=e=>{const b=e.target.closest('button');if(b){c.f87=b.dataset.v==='1';reset();}};
+$('#stk').onclick=e=>{const b=e.target.closest('button');if(b){c.stuck=b.dataset.v;reset();}};
+reset();
+}
+</script>
+</body>
+</html>
