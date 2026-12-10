@@ -100,7 +100,7 @@ function build(c){
  const fed=()=>!op('R')&&!op('E')&&(!isF||!op(c.loc));
  const carries=k=>k==='E'||k===c.loc;
  const push=(t,txt)=>out.push({t,txt,s:{...JSON.parse(JSON.stringify(S)),fed:fed()}});
- const nm=k=>k==='R'?'DJ-R':'DJ-'+k;
+ const nm=k=>k==='R'?'o disjuntor da outra subestação':'DJ-'+k;
  push(0,isF?`Curto no alimentador ${c.loc}. A corrente vem da fonte, passa pelo DJ-E, pela barra e pelo DJ-${c.loc} até o defeito. Os outros alimentadores não veem nada.`
   :'Curto na barra. A corrente vem da fonte, passa pelo DJ-E e vai direto para a barra. Pelos alimentadores não passa corrente de falta: a carga não alimenta o curto.');
  let cmd,t0;
@@ -130,9 +130,9 @@ function build(c){
  if(st&&carries(st)){
   S.tag[st+'BF']='trip';
   const nb=st==='E'?['R']:['E',...F.filter(k=>k!==st&&!op(k))];
-  push(tb,`O 62BF do ${nm(st)} terminou de contar E a 50BF ainda vê corrente nele: o disjuntor falhou. Então o 86BF manda abrir os vizinhos, que ainda alimentam a falta: `+nb.map(k=>k==='R'?'o DJ-R, do outro lado da linha (por sinal de comunicação)':nm(k)).join(', ')+'.');
+  push(tb,`O 62BF do ${nm(st)} terminou de contar E a 50BF ainda vê corrente nele: o disjuntor falhou. Então o 86BF manda abrir os vizinhos, que ainda alimentam a falta: `+nb.map(k=>k==='R'?'o disjuntor da outra subestação, do outro lado da linha (por sinal de comunicação; ele não aparece no desenho)':nm(k)).join(', ')+'.');
   nb.forEach(k=>S.open.push(k));if(S.tag.E50==='count')S.tag.E50='';
-  push(tb+(st==='E'?70:50),nb.map(nm).join(', ')+(nb.length>1?' abriram.':' abriu.')+' Agora a falta foi eliminada. Saiu mais coisa do que o normal, mas o defeito não ficou alimentado.');
+  push(tb+(st==='E'?70:50),(st==='E'?'O disjuntor da outra subestação abriu e a linha ficou sem tensão.':nb.map(nm).join(', ')+(nb.length>1?' abriram.':' abriu.'))+' Agora a falta foi eliminada. Saiu mais coisa do que o normal, mas o defeito não ficou alimentado.');
  }else{
   if(st)S.tag[st+'BF']='quiet';
   push(tb,'Os 62BF terminaram de contar. A 50BF de cada disjuntor confere: não passa mais corrente, então todos abriram (ou não têm corrente de falta). O 86BF não precisa atuar.'+(st?` O ${nm(st)} travou, mas por ele não passa corrente de falta, porque a carga não alimenta o curto. A 50BF vê zero e não faz nada, e nem precisa.`:''));
@@ -140,7 +140,7 @@ function build(c){
  const unused=c.stuck!=='none'&&!cmd.includes(c.stuck);
  const last=out[out.length-1].s,opened=last.open;
  const tEnd=out.find(x=>!x.s.fed)?.t;
- const what=opened.includes('R')?'a barra inteira e o terminal remoto (DJ-R)':opened.includes('E')?'a barra inteira':'só o '+c.loc;
+ const what=opened.includes('R')?'a barra inteira e a linha (aberta na outra subestação)':opened.includes('E')?'a barra inteira':'só o '+c.loc;
  return{out,sum:`Resultado: saiu ${what}, em ${tEnd} ms.`+(unused?` O DJ-${c.stuck} travado não fez diferença: ninguém mandou ele abrir.`:'')};
 }
 
@@ -148,8 +148,8 @@ const brk=(x,y,id,s)=>`<rect x="${x-11}" y="${y-11}" width="22" height="22" rx="
 const tag=(x,y,t,cl)=>`<rect x="${x}" y="${y}" width="54" height="26" rx="5" class="tg ${cl||''}"/><text x="${x+27}" y="${y+19}" class="tt">${t}</text>`;
 function draw(s,live){
  let o=`<svg viewBox="0 0 430 340" role="img" aria-label="Diagrama da barra com entrada e três alimentadores">`;
- o+=`<circle cx="70" cy="22" r="15" class="tc"/><path d="M61 22 q4.5 -9 9 0 t9 0" class="wire"/><line x1="70" y1="37" x2="70" y2="160" class="wire"/>`;
- o+=brk(70,56,'R',s)+`<text x="54" y="62" text-anchor="end">DJ-R</text>`+brk(70,108,'E',s)+`<text x="54" y="114" text-anchor="end">DJ-E</text>`;
+ o+=`<circle cx="70" cy="22" r="15" class="tc" style="${s.open.includes('R')?'stroke:var(--mu)':''}"/><path d="M61 22 q4.5 -9 9 0 t9 0" class="wire"/><line x1="70" y1="37" x2="70" y2="160" class="wire"/>`;
+ o+=`<text x="94" y="28" style="fill:${s.open.includes('R')?'var(--red)':'var(--mu)'}">${s.open.includes('R')?'linha desligada':'vem da linha'}</text>`+brk(70,108,'E',s)+`<text x="54" y="114" text-anchor="end">DJ-E</text>`;
  o+=tag(88,82,'50/51',s.tag.E50)+tag(88,114,'BF',s.tag.EBF);
  const b={trip:['var(--red)','#fff','ATUOU'],quiet:['var(--pn)','var(--ink)','quieta'],fail:['var(--soft)','var(--red)','com defeito'],'':['var(--soft)','var(--ink)','vigiando']}[s.b87||''];
  o+=`<rect x="262" y="14" width="156" height="66" rx="8" fill="${b[0]}" stroke="${s.b87==='quiet'?'var(--grn)':s.b87==='fail'||s.b87==='trip'?'var(--red)':'var(--ln)'}" stroke-width="3" ${s.b87==='fail'?'stroke-dasharray="6 4"':''}/><text x="340" y="44" text-anchor="middle" style="font:700 22px 'Inter Tight',Inter,sans-serif;fill:${b[1]}">87B</text><text x="340" y="68" text-anchor="middle" style="fill:${b[1]};font-size:15px">${b[2]}</text>`;
