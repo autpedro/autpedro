@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de proteção de barramentos</title>
+<meta name="claude:search" content="Simulador didático de proteção de barramento de subestação. A pessoa escolhe onde ocorre a falta, qual proteção está ativa e se algum disjuntor trava, faz uma previsão e vê, milissegundo a milissegundo, a 87B, 50/51, 46, 64, 50BF/86BF, seletividade lógica e retaguarda atuando num diagrama unifilar com painel anunciador. Parece uma tela de supervisão (SCADA) de subestação.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool, precise and calm, for a student rehearsing a talk
+   IDEA the operator screen of a substation: single-line diagram above, annunciator lamps, event log
+   PICTURE the live single-line diagram: source, bus, three feeders, breakers opening, fault current in red
+   COLOUR steel panel ground, black ink, white panels, alarm red, amber for pickup, green for open/ok
+   TYPE Inter Tight for titles and readouts, Inter for text
+   LAYOUT laptop: diagram 60% left, controls and prediction right, log below; phone: title, diagram, controls, log */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--pn:light-dark(#ffffff,#20252a);--ink:light-dark(#0b0d0f,#eef1f3);--mu:light-dark(#5a636b,#9aa4ad);--ln:light-dark(#b9c1c8,#363d44);--red:#e8251a;--amb:light-dark(#c98600,#f2b01e);--grn:light-dark(#178a48,#3cc47a);--soft:light-dark(#eef1f3,#2a3036)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(3vw,16px) 48px}
+h1{font:700 clamp(28px,4vw,40px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+.sub{margin:0 0 16px;color:var(--mu);max-width:70ch}
+h2,h3{font:600 17px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 10px}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.pre button,.chips button,.seg button{font:500 14px/1.2 Inter,sans-serif;color:var(--ink);background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:10px 12px;min-height:44px;cursor:pointer}
+.pre button.on,.chips button.on,.seg button.on{background:var(--ink);color:var(--pn);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.pq{min-height:26px;margin:0 0 16px;font-size:15px}
+.pq b{font-weight:600}
+.main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.main{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
+.panel{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:16px}
+.fig{position:relative;height:440px}
+@media(min-width:900px){.main>section.panel{display:flex;flex-direction:column}.main>section.panel .fig{flex:1;height:auto;min-height:440px}}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:500 13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--pn);stroke-width:4px}
+svg .mu{fill:var(--mu)}
+.wire{stroke:var(--ink);stroke-width:2;fill:none}
+.bus{stroke:var(--ink);stroke-width:7;stroke-linecap:round}
+.br{fill:var(--ink);stroke:var(--ink);stroke-width:2}
+.br.op{fill:var(--pn);stroke:var(--grn);stroke-width:3}
+.br.st{stroke:var(--amb);stroke-width:4}
+.tc{fill:none;stroke:var(--ink);stroke-width:2}
+.tc.bad{stroke:var(--red);stroke-dasharray:3 3}
+.zone{fill:light-dark(#e8251a0a,#e8251a12);stroke:var(--red);stroke-width:1.5;stroke-dasharray:6 5}
+.flow{stroke:var(--red);stroke-width:5;fill:none;opacity:.75;stroke-dasharray:10 8;animation:fl .6s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-18}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.hit{fill:transparent;cursor:pointer}
+.hit:hover{fill:light-dark(#e8251a14,#e8251a22)}
+.ann{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:12px}
+.lp{border:1px solid var(--ln);border-radius:6px;padding:7px 6px;text-align:center;font:600 13px/1.2 "Inter Tight",Inter,sans-serif;background:var(--soft);color:var(--mu)}
+.lp.pick{background:var(--amb);color:#111;border-color:var(--amb)}
+.lp.trip{background:var(--red);color:#fff;border-color:var(--red)}
+.lp.alarm{background:var(--amb);color:#111;border-color:var(--amb)}
+.tl{position:relative;height:58px;margin-top:12px}
+.tl>svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--mu)}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.ctl label{display:block;font-size:14px;font-weight:600;margin-bottom:12px}
+select{display:block;width:100%;margin-top:6px;font:16px Inter,sans-serif;color:var(--ink);background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:10px;min-height:44px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.tg label{display:flex;gap:10px;align-items:center;font-weight:500;margin-bottom:8px;min-height:32px}
+.tg input{width:20px;height:20px;accent-color:var(--red);flex:none}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:12px}
+#go{width:100%;font:700 17px "Inter Tight",Inter,sans-serif;background:var(--red);color:#fff;border:0;border-radius:8px;min-height:50px;cursor:pointer}
+#go:disabled{background:var(--ln);color:var(--mu);cursor:not-allowed}
+.res{margin-top:14px}
+.big{font:700 clamp(36px,6vw,52px)/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.vd{font-weight:600;margin:6px 0}
+.vd.ok{color:var(--grn)}.vd.bad{color:var(--red)}
+.score{font-size:14px;color:var(--mu)}
+.log{margin-top:16px}
+.log ol{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--ln)}
+.log .t{font:600 15px "Inter Tight",Inter,sans-serif;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.log .w{font-weight:600}
+.log .w::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--mu)}
+.k-trip .w::before,.k-bad .w::before,.k-fault .w::before{background:var(--red)}
+.k-pick .w::before{background:var(--amb)}
+.k-open .w::before,.k-ok .w::before{background:var(--grn)}
+.sl{font-size:13px;color:var(--mu);white-space:nowrap}
+.empty{color:var(--mu)}
+@media(max-width:600px){.pre{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.pre button{flex:none}.fig{height:430px}.log li{grid-template-columns:4.4em minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Simulador de proteção de barramentos</h1>
+<p class="sub">Escolha uma situação, faça sua previsão e veja cada relé agir, milissegundo a milissegundo. Toque no diagrama para mudar o local da falta. Os tempos são didáticos, na ordem de grandeza dos slides 22 a 28.</p>
+<div class="pre" id="pre"></div>
+<p class="pq" id="pq"></p>
+<div class="main">
+ <section class="panel">
+  <div class="fig" id="fig"><svg id="svg" aria-label="Diagrama unifilar da subestação"></svg></div>
+  <div class="leg"><span><i style="background:var(--ink)"></i>Disjuntor fechado</span><span><i style="border:3px solid var(--grn)"></i>Aberto</span><span><i style="border:3px solid var(--amb)"></i>Travado</span><span><i style="background:var(--red)"></i>Corrente de falta</span></div>
+  <div class="ann" id="ann"></div>
+  <div class="tl" id="tlw"><svg id="tl" aria-label="Linha do tempo"></svg></div>
+ </section>
+ <div>
+  <section class="panel ctl">
+   <label>Proteção principal da barra<select id="prot"></select></label>
+   <label>Onde está a falta<select id="loc"></select></label>
+   <div style="font-size:14px;font-weight:600">Tipo de falta</div>
+   <div class="seg" id="type"><button data-v="3f">Trifásica</button><button data-v="ft">Fase-terra</button><button data-v="open">Fase aberta</button></div>
+   <label>Disjuntor que trava<select id="stuck"><option value="none">Nenhum</option><option value="E">DJ-E (entrada)</option><option value="A1">DJ-A1</option><option value="A2">DJ-A2</option><option value="A3">DJ-A3</option></select></label>
+   <div class="tg">
+    <label><input type="checkbox" id="sat">TC do alimentador com falta satura</label>
+    <label><input type="checkbox" id="i64">Barra isolada com relé 64 (cubículo)</label>
+    <label><input type="checkbox" id="sup">Supervisão de TC ligada</label>
+    <label><input type="checkbox" id="bfOff">50BF fora de serviço</label>
+   </div>
+  </section>
+  <section class="panel" style="margin-top:16px">
+   <h3>Antes de simular: o que vai desligar?</h3>
+   <div class="chips" id="pred"><button data-v="nada">Nada desliga</button><button data-v="circ">Só o circuito com defeito</button><button data-v="barra">A barra inteira</button><button data-v="remoto">Barra e terminal remoto</button></div>
+   <button id="go" disabled>Escolha uma previsão</button>
+   <div class="res" id="res"></div>
+  </section>
+ </div>
+</div>
+<section class="panel log"><h2>Registro de eventos</h2><ol id="log"><li class="empty" style="display:block">Ainda nada. Escolha a previsão e clique em Simular.</li></ol></section>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const FEED=['A1','A2','A3'];
+const PROT={low:'87B de baixa impedância (percentual)',high:'87B de alta impedância',simple:'87B com relé 50/51 (sem restrição)',block:'Seletividade lógica / bloqueio (cubículo)',off:'Nenhuma: 87B fora de serviço'};
+const LOC={bus:'Na barra',frame:'Na carcaça do cubículo',A1:'No alimentador A1',A2:'No alimentador A2',A3:'No alimentador A3',dz:'Zona morta: entre o TC e o DJ-E',ctopen:'Sem curto: TC do A2 aberto'};
+const CAT={nada:'Nada desliga',circ:'Só o circuito com defeito',barra:'A barra inteira',remoto:'Barra e terminal remoto'};
+const RANK={nada:0,circ:1,barra:2,remoto:3};
+const LAMPS=[['87B','87B'],['SUP','Superv. TC'],['A1','50/51 A1'],['A2','50/51 A2'],['A3','50/51 A3'],['46','46'],['E51','51 entrada'],['BLK','Bloqueio'],['64','64'],['BF','50BF / 86BF'],['RET','Retaguarda']];
+const BASE={prot:'low',loc:'bus',type:'3f',stuck:'none',sat:false,i64:false,sup:true,bfOff:false};
+const PRE=[
+ {n:'Falta na barra',s:'9–10, 27',q:'Curto fase-terra dentro da zona da 87B.',c:{type:'ft'}},
+ {n:'Falta no alimentador',s:'11, 22–23',q:'Curto trifásico no A2, fora da zona da 87B.',c:{loc:'A2'}},
+ {n:'Disjuntor do A2 trava',s:'24, 27',q:'Curto no A2, mas o DJ-A2 não abre.',c:{loc:'A2',stuck:'A2'}},
+ {n:'Disjuntor da entrada trava',s:'24, 27',q:'Falta na barra e o DJ-E não abre.',c:{type:'ft',stuck:'E'}},
+ {n:'Alimentador trava, falta na barra',s:'24',q:'Falta na barra e o DJ-A1 não abre. A 50BF atua?',c:{stuck:'A1'}},
+ {n:'87B fora de serviço',s:'22, 27',q:'Falta na barra sem a proteção principal.',c:{prot:'off'}},
+ {n:'Tudo falha',s:'27',q:'Sem 87B, DJ-E travado e 50BF fora. Quem salva?',c:{prot:'off',stuck:'E',bfOff:true}},
+ {n:'TC satura, 87B simples',s:'12, 15',q:'Falta externa no A2 com TC saturado; 87B feita com 50/51.',c:{prot:'simple',loc:'A2',sat:true}},
+ {n:'TC satura, baixa impedância',s:'16, 21',q:'A mesma falta, agora com restrição percentual.',c:{loc:'A2',sat:true}},
+ {n:'Zona morta',s:'28',q:'Curto entre o TC da entrada e o DJ-E.',c:{loc:'dz'}},
+ {n:'Bloqueio: falta na barra',s:'26',q:'Cubículo multiaterrado, esquema de bloqueio.',c:{prot:'block',type:'ft'}},
+ {n:'Bloqueio: falta na saída',s:'26',q:'Mesmo esquema, falta no A1.',c:{prot:'block',loc:'A1',type:'ft'}},
+ {n:'Falta para a carcaça (64)',s:'24, 26',q:'Barra isolada em cubículo, sem 87B.',c:{prot:'off',loc:'frame',type:'ft',i64:true}},
+ {n:'Fase aberta',s:'23',q:'Um cabo do A3 rompeu, sem curto.',c:{loc:'A3',type:'open'}},
+ {n:'TC aberto sem supervisão',s:'28',q:'O secundário do TC do A2 abriu. Não há falta.',c:{loc:'ctopen',sup:false}}
+];
+let cfg={...BASE},pred=null,scored=false,ev=[],raf=0,curIdx=-2,last=null,score={ok:0,n:0},preIdx=0;
+try{const v=JSON.parse(localStorage.getItem('pbScore'));if(v&&v.n>=0)score=v}catch(e){}
+const nm=x=>'DJ-'+x;
+
+function sim(c){
+ const ev=[],open=new Set(),cmd={},bf={},bfDone={},lamp={},R=[];let pend=[];
+ const isF=FEED.includes(c.loc),has87=['low','high','simple'].includes(c.prot);
+ const st=()=>{const cl=x=>!open.has(x);let fed=false;
+  if(!(isF&&c.type==='open')){if(c.loc==='bus'||c.loc==='frame')fed=cl('R')&&cl('E');else if(isF)fed=cl('R')&&cl('E')&&cl(c.loc);else if(c.loc==='dz')fed=cl('R');}
+  const tc={E:fed?1:0,A1:0,A2:0,A3:0};if(fed&&isF)tc[c.loc]=1;
+  return{fed,tc,unb:isF&&c.type==='open'&&cl(c.loc)&&cl('E')&&cl('R'),load:c.loc==='ctopen'&&cl('R')&&cl('E')&&cl('A2')};};
+ const add=(t,k,who,txt,sl)=>ev.push({t,k,who,txt,sl,s:{open:[...open],lamp:{...lamp},...st()}});
+ const trip=(x,t,by,ex=0)=>{if(open.has(x)||cmd[x]!=null)return;cmd[x]=t;const to=t+50+ex;
+  if(x===c.stuck)pend.push({t:to,f:()=>{const s=st();add(to,'bad',nm(x)+' travado',`O ${nm(x)} recebeu a ordem (${by}) mas não abriu.`+(x!=='E'&&!s.tc[x]?' Só que por ele não passa corrente de falta: a carga não alimenta o curto. A 50BF mede corrente, então não atua, e nem precisa.':''),'24');}});
+  else pend.push({t:to,f:()=>{open.add(x);add(to,'open',nm(x)+' abriu',x==='R'?'O disjuntor do terminal remoto abriu e a linha deixou de alimentar a falta.':'Cerca de 3 ciclos (50 ms) depois da ordem.','');}});
+  if(x!=='R')bf[x]=t;};
+ const rel=(id,cond,d,onTrip,onPick,onReset)=>R.push({id,cond,d,onTrip,onPick,onReset,start:null,done:false});
+ const f=c.type==='ft'?'50N':'50';
+ if(has87){
+  const d={low:15,high:25,simple:20}[c.prot];
+  rel('87B',s=>c.loc==='ctopen'?s.load&&!c.sup:['bus','frame','dz'].includes(c.loc)?s.fed:s.fed&&c.sat&&c.prot==='simple',d,t=>{
+   const txt=c.loc==='dz'?'A falta está entre o TC da entrada e o DJ-E. A zona da 87B vai até os TCs, então para ela é falta interna: manda abrir todos os disjuntores da barra.'
+    :c.loc==='ctopen'?'O secundário do TC do A2 está aberto: a corrente de carga dessa saída some da soma. A diferença parece uma falta e, sem supervisão de TC, a 87B desliga a barra à toa. Desligamento indevido.'
+    :isF?`O TC do ${c.loc} saturou e deixou de copiar a corrente. A soma não deu zero e o 50/51 ligado como 87B, que não tem restrição, atuou. A barra inteira caiu por uma falta que era do alimentador. Desligamento indevido.`
+    :'Entra corrente pelo TC da entrada e ela não sai por nenhum outro TC: a soma não fecha. A falta está dentro da zona, então a 87B manda abrir todos os disjuntores da barra.';
+   add(t,'trip','87B atua',txt,isF||c.loc==='ctopen'?(c.loc==='ctopen'?'28':'12, 15'):c.loc==='dz'?'28':'9–10, 27');
+   ['E','A1','A2','A3'].forEach(x=>trip(x,t,'87B'));});
+ }
+ FEED.forEach(k=>{
+  rel(k,s=>s.tc[k]>0,40,t=>{add(t,'trip',`${f} do ${k} atua`,`Vê a corrente de curto no seu próprio TC e manda abrir só o DJ-${k}, sem atraso intencional.`+(c.type==='ft'?' É o N (neutro): aparece corrente residual porque a falta envolve a terra.':''),'22–23');trip(k,t,f+' '+k);},
+   t=>{if(c.prot==='block')add(t,'info',`${k} envia bloqueio`,`O 50 do ${k} viu a falta e manda um sinal de bloqueio ao DJ-E: "a falta é na minha saída, não abra a barra".`,'26');});
+  rel('46',s=>s.unb&&c.loc===k,1500,t=>{add(t,'trip',`46 do ${k} atua`,`Tira o ${k} de serviço para proteger as cargas, como motores, do desequilíbrio. A 87B não atua: a corrente de carga entra e sai da barra normalmente.`,'23');trip(k,t,'46');},
+   t=>add(t,'pick',`46 do ${k} começa a contar`,'Uma fase abriu. Não há curto, a corrente não sobe e o 50/51 não vê nada. Mas aparece desequilíbrio (sequência negativa) e o 46 começa a contar. É lento de propósito.','23'));
+ });
+ rel('E51',s=>s.tc.E>0,450,t=>{add(t,'trip','51 da entrada atua','Nenhuma proteção mais rápida eliminou a falta, então o 51 da entrada, a segunda linha, manda abrir o DJ-E. A barra sai, mas com quase meio segundo de atraso.','22, 27');trip('E',t,'51');},
+  t=>add(t,'pick','51 da entrada começa a contar','Também vê a corrente de falta, mas é temporizado de propósito: dá tempo para a proteção mais rápida agir primeiro.','22–23'),
+  t=>add(t,'reset','51 da entrada rearma','A corrente sumiu antes do tempo dele: rearma sem atuar. Isso é coordenação.','27'));
+ if(c.prot==='block')rel('BLK',s=>s.tc.E>0&&!FEED.some(k=>s.tc[k]>0),80,t=>{add(t,'trip','Geral abre (sem bloqueio)','Nenhum alimentador mandou bloqueio, porque nenhum viu a falta. Então ela está na barra: o DJ-E abre.'+(c.type==='ft'?' Numa falta à terra, essa função pode ser uma 67G, que olha o sentido da corrente.':''),'24, 26');trip('E',t,'seletividade lógica');},
+  t=>add(t,'pick','Geral aguarda bloqueio','O DJ-E vê corrente e espera cerca de 80 ms por um sinal de bloqueio dos alimentadores.','26'));
+ if(c.i64)rel('64',s=>c.loc==='frame'&&s.fed,30,t=>{add(t,'trip','64 atua','A carcaça do cubículo só é aterrada em um ponto, através de um TC. A falta para a carcaça obriga a corrente a passar por ele: o 64 atua e abre a barra.','24, 26');['E','A1','A2','A3'].forEach(x=>trip(x,t,'64'));});
+ rel('RET',s=>s.tc.E>0,1000,t=>{add(t,'trip','Retaguarda remota atua','Tudo o que é local falhou. A proteção do outro terminal da linha abre o DJ-R. Resolve, mas é lenta e desliga também o que estiver ligado àquela linha.','27');trip('R',t,'retaguarda');},
+  t=>add(t,'pick','Retaguarda remota começa a contar','A proteção do terminal remoto (4ª zona de distância) também enxerga a falta e conta cerca de 1 s.','27'),
+  t=>add(t,'reset','Retaguarda remota rearma','A falta foi eliminada antes do tempo dela.','27'));
+
+ const ft={bus:'Curto na barra.',frame:'Falta para a carcaça do cubículo da barra.',dz:'Curto entre o TC da entrada e o DJ-E.',ctopen:'O circuito secundário do TC do A2 abriu. Não existe curto no sistema.'}[c.loc]||(c.type==='open'?`Uma fase do ${c.loc} abriu (cabo rompido), sem curto.`:`Curto no alimentador ${c.loc}.`);
+ add(0,'fault','Início',ft+(c.type==='ft'&&c.loc!=='ctopen'&&!(isF&&c.type==='open')?' Envolve a terra.':''),'');
+ if(isF&&c.type!=='open'){
+  if(has87&&!c.sat)add(2,'info','87B fica quieta',`Falta externa: a corrente entra pelo TC da entrada e sai pelo TC do ${c.loc}. A soma dá zero e a 87B não atua, como deve.`,'11');
+  if(c.sat&&c.prot==='low')add(2,'info','87B fica estável',`O TC do ${c.loc} saturou e apareceu uma corrente diferencial falsa. Mas a restrição (soma aritmética das correntes) é enorme numa falta externa: Iop < slope × IRT, e a 87B não atua.`,'16, 21');
+  if(c.sat&&c.prot==='high')add(2,'info','87B fica estável',`O TC do ${c.loc} saturou e virou um caminho de baixa resistência: a corrente falsa passa por ele, e não pelo ramo de alta impedância do relé. A tensão fica abaixo do ajuste e a 87B não atua.`,'17, 21');
+  if(c.sat&&!has87)add(2,'info','Saturação sem efeito','O TC saturou, mas aqui não há 87B somando correntes. A saturação não derruba a barra.','12');
+ }
+ if(c.loc==='ctopen'){
+  if(has87&&c.sup){lamp.SUP='alarm';add(5,'info','Supervisão de TC alarma','Ela percebe uma diferença pequena e constante, sem queda de tensão nem outro sinal de falta. Bloqueia a 87B e avisa a manutenção.','28');}
+  if(!has87)add(5,'info','Nada percebe','Sem 87B, o TC aberto não desliga nada. Cuidado: secundário de TC aberto gera tensões perigosas.','28');
+ }
+ let was=(()=>{const s=st();return s.fed||s.unb})(),cleared=null;
+ for(let t=0;t<=2600;t++){
+  const due=pend.filter(p=>p.t===t);pend=pend.filter(p=>p.t!==t);due.forEach(p=>p.f());
+  let s=st();
+  if(was&&cleared==null&&!s.fed&&!s.unb){cleared=t;add(t,'ok',isF&&c.type==='open'?'Condição eliminada':'Falta eliminada',`Depois de ${t} ms ninguém mais alimenta o defeito.`,'');}
+  for(const r of R){if(r.done)continue;
+   if(r.cond(s)){if(r.start==null){r.start=t;if(!lamp[r.id])lamp[r.id]='pick';r.onPick&&r.onPick(t);}
+    if(t-r.start>=r.d){r.done=true;lamp[r.id]='trip';r.onTrip(t);s=st();}}
+   else if(r.start!=null){r.start=null;if(lamp[r.id]==='pick')delete lamp[r.id];r.onReset&&r.onReset(t);}}
+  for(const x in bf){if(bfDone[x])continue;if(!s.tc[x]){delete bf[x];continue;}
+   if(t-bf[x]>=150){bfDone[x]=1;
+    if(c.bfOff){add(t,'info','Ninguém percebe a falha',`A 50BF está fora de serviço: a falha do ${nm(x)} passa despercebida. Sobra a retaguarda.`,'27');continue;}
+    lamp.BF='trip';const adj=x==='E'?['R']:['E',...FEED.filter(k=>k!==x)];
+    add(t,'trip',`50BF do ${nm(x)} → 86BF`,c.loc==='dz'&&x==='E'?'A 50BF vê corrente no TC 150 ms depois da ordem, embora o DJ-E tenha aberto: a falta está entre o TC e o disjuntor e continua alimentada pela linha. É a zona morta. A lógica manda abrir o DJ-R, no terminal remoto.'
+     :x==='E'?'Já passaram 150 ms (temporizador 62BF) desde a ordem e ainda há corrente no TC. O disjuntor falhou, então o 86BF manda abrir o vizinho: o DJ-R, no outro terminal da linha, por transferência de disparo.'
+     :`Já passaram 150 ms (62BF) desde a ordem e ainda há corrente. O disjuntor falhou, então o 86BF abre todos os vizinhos na barra. A barra sai inteira por causa de um disjuntor.`,'24, 27');
+    adj.forEach(a=>trip(a,t,'86BF',a==='R'?20:0));}}
+ }
+ ev.sort((a,b)=>a.t-b.t);
+ const cat=open.has('R')?'remoto':open.has('E')?'barra':FEED.some(k=>open.has(k))?'circ':'nada';
+ const ideal=c.loc==='ctopen'?'nada':isF?(c.stuck===c.loc?'barra':'circ'):c.loc==='dz'?'remoto':c.stuck==='E'?'remoto':'barra';
+ return{ev,cat,ideal,cleared,isF};
+}
+
+const S0={open:[],lamp:{},fed:false,tc:{},unb:false,load:false};
+const svg=$('#svg'),fig=$('#fig');
+function draw(S,live){
+ const W=fig.clientWidth,H=fig.clientHeight,sm=W<520;
+ const xE=W*(sm?.13:.15),xs=[.42,.64,.86].map(q=>W*q);
+ const y={src:30,R:72,T1:122,dz:150,E:178,bus:216,D:254,T:294,fl:H-96,ld:H-56};
+ const br=(x,yy,id,lab)=>`<rect x="${x-9}" y="${yy-9}" width="18" height="18" rx="2" class="br ${S.open.includes(id)?'op':''} ${cfg.stuck===id?'st':''}"/><text x="${x+15}" y="${yy+5}">${lab}</text>`;
+ const tc=(x,yy,bad)=>`<circle cx="${x}" cy="${yy-4}" r="6" class="tc ${bad?'bad':''}"/><circle cx="${x}" cy="${yy+4}" r="6" class="tc ${bad?'bad':''}"/><text x="${x-12}" y="${yy+5}" text-anchor="end" class="mu">${bad?'TC aberto':'TC'}</text>`;
+ let o=`<rect class="zone" x="6" y="${y.T1}" width="${W-12}" height="${y.T-y.T1}" rx="6"/><text x="${W-14}" y="${y.T1+20}" text-anchor="end" class="mu">zona da 87B (entre os TCs)</text>`;
+ o+=`<line class="wire" x1="${xE}" y1="${y.src+14}" x2="${xE}" y2="${y.bus}"/>`;
+ xs.forEach(x=>o+=`<line class="wire" x1="${x}" y1="${y.bus}" x2="${x}" y2="${y.ld}"/>`);
+ o+=`<line class="bus" x1="${xE-22}" y1="${y.bus}" x2="${xs[2]+22}" y2="${y.bus}"/><text x="${xs[2]+20}" y="${y.bus-14}" text-anchor="end">Barra</text>`;
+ o+=`<circle cx="${xE}" cy="${y.src}" r="14" class="tc"/><path d="M${xE-8} ${y.src} q4 -8 8 0 t8 0" class="wire"/><text x="${xE+22}" y="${y.src+5}">${sm?'Fonte':'Linha vinda da fonte'}</text>`;
+ o+=br(xE,y.R,'R',sm?'DJ-R':'DJ-R (terminal remoto)')+tc(xE,y.T1)+`<text x="${xE+15}" y="${y.dz+5}" class="mu">zona morta</text>`+br(xE,y.E,'E','DJ-E');
+ xs.forEach((x,i)=>{const k=FEED[i];o+=br(x,y.D,k,sm?k:'DJ-'+k)+tc(x,y.T,cfg.loc==='ctopen'&&k==='A2')+`<path d="M${x-8} ${y.ld} L${x+8} ${y.ld} L${x} ${y.ld+12}Z" fill="var(--ink)"/><text x="${x}" y="${H-14}" text-anchor="middle">${k}</text>`;});
+ const fp=cfg.loc==='bus'||cfg.loc==='frame'?[(xE+xs[0])/2,y.bus]:cfg.loc==='dz'?[xE,y.dz]:FEED.includes(cfg.loc)?[xs[FEED.indexOf(cfg.loc)],(y.T+y.ld)/2+6]:null;
+ if(S.fed&&fp){const pts=cfg.loc==='dz'?`${xE},${y.src+14} ${xE},${y.dz}`:`${xE},${y.src+14} ${xE},${y.bus} ${fp[0]},${y.bus}`+(FEED.includes(cfg.loc)?` ${fp[0]},${fp[1]}`:'');o+=`<polyline class="flow" points="${pts}"/>`;}
+ if(fp){const [fx,fy]=fp,on=live&&(S.fed||S.unb),done=live&&!S.fed&&!S.unb;
+  if(on)o+=`<circle cx="${fx}" cy="${fy}" r="17" fill="var(--red)" opacity=".22"/>`;
+  o+=cfg.type==='open'&&FEED.includes(cfg.loc)?`<line x1="${fx-10}" y1="${fy-8}" x2="${fx+10}" y2="${fy+8}" stroke="var(--pn)" stroke-width="10"/><text x="${fx+14}" y="${fy+5}">fase aberta</text>`
+   :`<path d="M${fx-5} ${fy-15} L${fx+5} ${fy-2} L${fx-3} ${fy-1} L${fx+6} ${fy+15}" fill="none" stroke="${done?'var(--mu)':'var(--red)'}" stroke-width="3.5" stroke-linejoin="round" ${live?'':'stroke-dasharray="4 3"'}/>`+(cfg.loc==='frame'?`<text x="${fx}" y="${fy+34}" text-anchor="middle">carcaça</text>`:'');}
+ o+=`<rect class="hit" data-l="bus" x="${xE+12}" y="${y.bus-14}" width="${xs[2]-xE}" height="28" rx="6"><title>Falta na barra</title></rect><rect class="hit" data-l="dz" x="${xE-14}" y="${y.T1+12}" width="28" height="${y.E-y.T1-24}" rx="6"><title>Zona morta</title></rect>`;
+ xs.forEach((x,i)=>o+=`<rect class="hit" data-l="${FEED[i]}" x="${x-16}" y="${y.T+14}" width="32" height="${y.ld-y.T-20}" rx="6"><title>Falta no ${FEED[i]}</title></rect>`);
+ svg.innerHTML=o;
+ $('#ann').innerHTML=LAMPS.map(([id,l])=>`<div class="lp ${S.lamp[id]||''}">${l}</div>`).join('');
+}
+const tlw=$('#tlw'),tl=$('#tl');let tcur=-1,tmax=1000;
+function drawTL(){
+ const W=tlw.clientWidth,L=Math.log10(tmax+1),x=t=>12+(W-24)*Math.log10(Math.max(t,0)+1)/L;
+ let o=`<line x1="12" y1="22" x2="${W-12}" y2="22" stroke="var(--ln)" stroke-width="4" stroke-linecap="round"/>`;
+ [1,10,100,1000].filter(t=>t<=tmax).forEach(t=>o+=`<line x1="${x(t)}" y1="16" x2="${x(t)}" y2="28" stroke="var(--mu)"/><text x="${x(t)}" y="48" text-anchor="middle" class="mu">${t<1000?t+' ms':'1 s'}</text>`);
+ ev.forEach(e=>{const col=/trip|bad|fault/.test(e.k)?'var(--red)':e.k==='pick'?'var(--amb)':/open|ok/.test(e.k)?'var(--grn)':'var(--mu)';o+=`<circle cx="${x(e.t)}" cy="22" r="${e.t<=tcur?6:4}" fill="${e.t<=tcur?col:'var(--pn)'}" stroke="${col}" stroke-width="2"/>`;});
+ if(tcur>=0)o+=`<line x1="${x(tcur)}" y1="6" x2="${x(tcur)}" y2="34" stroke="var(--ink)" stroke-width="2"/>`;
+ tl.innerHTML=o;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function showLog(n){
+ const l=$('#log');
+ if(n<0){l.innerHTML='<li class="empty" style="display:block">Ainda nada. Escolha a previsão e clique em Simular.</li>';return;}
+ l.innerHTML=ev.slice(0,n+1).map(e=>`<li class="k-${e.k}"><span class="t">${e.t} ms</span><div><div class="w">${esc(e.who)}</div><div>${esc(e.txt)}</div>${e.sl?`<div class="sl">Slide ${e.sl}</div>`:''}</div></li>`).join('');
+}
+function frame(t){
+ tcur=t;let i=-1;for(let j=0;j<ev.length;j++)if(ev[j].t<=t)i=j;
+ if(i!==curIdx){curIdx=i;draw(i<0?S0:ev[i].s,true);showLog(i);}
+ drawTL();
+}
+function finish(){
+ const r=last,ok=r.cat===r.ideal,more=RANK[r.cat]>RANK[r.ideal];
+ const hit=pred===r.cat;if(!scored){scored=true;score.n++;if(hit)score.ok++;}try{localStorage.setItem('pbScore',JSON.stringify(score))}catch(e){}
+ const spd=r.cleared==null?'':r.isF&&cfg.type==='open'?' (o 46 é lento de propósito)':r.cleared<=100?' e rápido':r.cleared<=300?', com atraso curto':', mas lento';
+ const big=r.cleared!=null?`${r.cleared} ms`:cfg.loc==='ctopen'?(r.cat==='nada'?'0 ms':'indevido'):'—';
+ $('#res').innerHTML=`<div class="score">${r.cleared!=null?'Tempo até eliminar o defeito':'Resultado'}</div><div class="big">${big}</div>`+
+  `<div class="vd ${ok?'ok':'bad'}">${ok?(r.cat==='nada'?'Correto: nada desligou, só alarme':'Desligou o mínimo possível'+spd):more?'Desligou mais do que precisava':'O defeito não foi eliminado'}</div>`+
+  `<div>Resultado: <b>${CAT[r.cat]}</b>. Sua previsão: <b>${CAT[pred]}</b> ${hit?'✓ acertou':'✗ errou, leia o registro abaixo'}.</div><div class="score">Acertos: ${score.ok} de ${score.n}</div>`;
+ $('#go').textContent='Simular de novo';
+}
+function run(){
+ last=sim(cfg);ev=last.ev;tmax=Math.max(300,ev[ev.length-1].t+80);curIdx=-2;cancelAnimationFrame(raf);$('#res').innerHTML='';
+ const L=Math.log10(tmax+1),t0=performance.now(),dur=matchMedia('(prefers-reduced-motion: reduce)').matches?0:6500;
+ const step=now=>{const u=dur?Math.min(1,(now-t0)/dur):1;frame(10**(u*L)-1);if(u<1)raf=requestAnimationFrame(step);else{frame(tmax);finish();}};
+ raf=requestAnimationFrame(step);
+}
+function reset(){cancelAnimationFrame(raf);ev=[];tcur=-1;curIdx=-2;pred=null;
+ document.querySelectorAll('#pred button').forEach(b=>b.classList.remove('on'));$('#go').disabled=true;$('#go').textContent='Escolha uma previsão';$('#res').innerHTML='';
+ draw(S0,false);drawTL();showLog(-1);}
+function sync(){
+ if(cfg.type==='open'&&!FEED.includes(cfg.loc))cfg.type='3f';
+ if(cfg.loc==='frame'&&cfg.type!=='ft')cfg.type='ft';
+ $('#prot').value=cfg.prot;$('#loc').value=cfg.loc;$('#stuck').value=cfg.stuck;
+ ['sat','i64','sup','bfOff'].forEach(k=>$('#'+k).checked=cfg[k]);
+ document.querySelectorAll('#type button').forEach(b=>{b.classList.toggle('on',b.dataset.v===cfg.type);b.disabled=cfg.loc==='ctopen'||(b.dataset.v==='open'&&!FEED.includes(cfg.loc))||(cfg.loc==='frame'&&b.dataset.v!=='ft');});
+ document.querySelectorAll('#pre button').forEach((b,i)=>b.classList.toggle('on',i===preIdx));
+ const p=PRE[preIdx];$('#pq').innerHTML=p?`<b>${p.n}:</b> ${p.q} <span class="sl">Slides ${p.s}</span>`:'<b>Situação montada por você.</b> Mude o que quiser e faça a previsão.';
+ reset();
+}
+$('#prot').innerHTML=Object.entries(PROT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('#loc').innerHTML=Object.entries(LOC).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('#pre').innerHTML=PRE.map((p,i)=>`<button data-i="${i}">${p.n}</button>`).join('');
+$('#pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;preIdx=+b.dataset.i;cfg={...BASE,...PRE[preIdx].c};sync();});
+const custom=()=>{preIdx=-1;sync();};
+['prot','loc','stuck'].forEach(k=>$('#'+k).addEventListener('change',e=>{cfg[k]=e.target.value;custom();}));
+['sat','i64','sup','bfOff'].forEach(k=>$('#'+k).addEventListener('change',e=>{cfg[k]=e.target.checked;custom();}));
+$('#type').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;cfg.type=b.dataset.v;custom();});
+svg.addEventListener('click',e=>{const h=e.target.closest('.hit');if(!h)return;cfg.loc=h.dataset.l;custom();});
+$('#pred').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(ev.length)reset();pred=b.dataset.v;scored=false;document.querySelectorAll('#pred button').forEach(x=>x.classList.toggle('on',x===b));$('#go').disabled=false;$('#go').textContent='Simular';});
+$('#go').addEventListener('click',()=>{if(pred)run();});
+const ro=new ResizeObserver(()=>{curIdx=-2;if(ev.length&&tcur>=0)frame(tcur);else draw(S0,false);drawTL();});
+ro.observe(fig);ro.observe(tlw);
+sync();
+}
+</script>
+</body>
+</html>
