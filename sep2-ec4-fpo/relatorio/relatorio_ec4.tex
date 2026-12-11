@@ -297,6 +297,11 @@ Item~2), \texttt{analises.py} (decomposição, redespacho, perturbações, unici
 \texttt{graficos.py} e \texttt{tabelas\_latex.py} geram as figuras e as tabelas deste relatório a partir
 desses resultados, sem digitação manual de números.
 
+A mesma rotina também está no caderno Jupyter \texttt{EC4\_FPO.ipynb}, que reúne todas as funções em células
+comentadas, apresenta os resultados em tabelas e gráficos e não depende dos módulos acima: basta deixar o
+arquivo de dados na mesma pasta (no Google Colab, enviá-lo pela primeira célula) e executar todas as células.
+O caderno e o \texttt{main\_ec4.py} produzem os mesmos números.
+
 O PL foi resolvido pelo método simplex dual do HiGHS~\cite{highs}, chamado pela função \texttt{linprog} do
 SciPy~\cite{scipy}. O HiGHS devolve os multiplicadores como derivadas do custo em relação ao lado direito das
 restrições; convertemos os sinais para a convenção da Seção~\ref{sec:mult} e conferimos as condições
@@ -310,7 +315,7 @@ verificações adicionais:
   \item \textbf{varreduras}: fator de carga de 100\% a 125\% (passo de 0,25\%) e capacidade da LT 3-4 de 80 a
         140~MW, com as mudanças de regime refinadas por bisseção.
 \end{enumerate}
-A execução completa leva cerca de 5~s.
+A execução completa leva poucos segundos.
 
 % ---------------------------------------------------------------- 5
 \section{FPO no cenário original (Item 1)}

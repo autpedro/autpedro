@@ -8,6 +8,7 @@ carga (1200 $/MW), validação por fluxo DC e cenário com as cargas em 125%.
 
 ```
 rotina/
+  EC4_FPO.ipynb              caderno Jupyter com a rotina completa (autocontido, com resultados)
   dados_sistema12B_EC4.txt   dados de entrada (arquivo do enunciado)
   leitura_dados.py           leitura do arquivo (DBAR/DCIR, só circuitos ligados)
   modelo_dc.py               matriz de incidência, B', Bf, fatores β; convenção do defasador
@@ -23,6 +24,17 @@ relatorio/                   relatorio_ec4.tex / .pdf, figuras/ e tabelas/
 
 ## Como executar
 
+### Caderno Jupyter
+
+Abra `rotina/EC4_FPO.ipynb` no Jupyter, no VS Code ou no Google Colab e execute todas as células
+(*Run All*). O arquivo `dados_sistema12B_EC4.txt` precisa estar na mesma pasta do caderno; no
+Colab, a primeira célula de código pede o envio do arquivo. O caderno não depende dos módulos
+`.py`: todas as funções estão nas células, com a explicação de cada etapa, e os resultados
+aparecem em tabelas e gráficos. Ele já vem com as saídas gravadas, então também pode ser lido sem
+executar. Requisitos: `numpy`, `scipy` (1.7 ou mais novo), `pandas` e `matplotlib`.
+
+### Módulos Python
+
 Requisitos: Python 3.9 ou mais novo, `numpy`, `scipy` (1.7 ou mais novo, por causa dos
 multiplicadores do HiGHS) e, para as figuras, `matplotlib`.
 
@@ -33,7 +45,8 @@ python main_ec4.py
 
 A execução leva alguns segundos e grava `resultados/resultados_ec4.txt` (relatório em texto de
 todos os itens) e `resultados/resultados_ec4.json`. Em seguida gera as figuras e as tabelas do
-relatório; se o `matplotlib` não estiver instalado, só essa última etapa é pulada.
+relatório; se o `matplotlib` não estiver instalado, só essa última etapa é pulada. O caderno e o
+`main_ec4.py` produzem os mesmos números.
 
 Para recompilar o relatório:
 
@@ -44,6 +57,8 @@ pdflatex relatorio_ec4.tex
 ```
 
 ## Parâmetros
+
+Os mesmos parâmetros estão na primeira célula de código do caderno.
 
 | Parâmetro | Arquivo | Valor |
 |---|---|---|
