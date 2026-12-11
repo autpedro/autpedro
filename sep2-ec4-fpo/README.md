@@ -4,12 +4,23 @@ Estudo de Caso 04 de Análise de Sistemas Elétricos de Potência II (UFSJ, 2026
 FPO DC do sistema de 12 barras com minimização do custo de produção mais o corte de
 carga (1200 $/MW), validação por fluxo DC e cenário com as cargas em 125%.
 
+## Entrega
+
+A rotina entregue é o caderno `rotina/EC4_FPO.ipynb`, junto com o arquivo de dados
+`rotina/dados_sistema12B_EC4.txt` e o relatório `relatorio/relatorio_ec4.pdf`. O caderno é
+autocontido: não precisa de nenhum dos arquivos `.py` abaixo.
+
+Os módulos `.py` são a mesma rotina dividida por assunto. Eles ficam no repositório só porque
+`main_ec4.py`, `graficos.py` e `tabelas_latex.py` geram os resultados, as figuras e as tabelas do
+relatório, sem digitação manual de números. Não fazem parte da entrega.
+
 ## Estrutura
 
 ```
 rotina/
   EC4_FPO.ipynb              caderno Jupyter com a rotina completa (autocontido, com resultados)
   dados_sistema12B_EC4.txt   dados de entrada (arquivo do enunciado)
+  --- módulos usados para gerar o relatório ---
   leitura_dados.py           leitura do arquivo (DBAR/DCIR, só circuitos ligados)
   modelo_dc.py               matriz de incidência, B', Bf, fatores β; convenção do defasador
   fpo_linearizado.py         montagem e solução do PL (HiGHS), multiplicadores e verificação KKT
@@ -33,7 +44,7 @@ Colab, a primeira célula de código pede o envio do arquivo. O caderno não dep
 aparecem em tabelas e gráficos. Ele já vem com as saídas gravadas, então também pode ser lido sem
 executar. Requisitos: `numpy`, `scipy` (1.7 ou mais novo), `pandas` e `matplotlib`.
 
-### Módulos Python
+### Módulos Python (resultados, figuras e tabelas do relatório)
 
 Requisitos: Python 3.9 ou mais novo, `numpy`, `scipy` (1.7 ou mais novo, por causa dos
 multiplicadores do HiGHS) e, para as figuras, `matplotlib`.

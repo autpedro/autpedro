@@ -288,19 +288,14 @@ A validação do Item~2 usa uma rotina de fluxo DC separada da do FPO, com os pa
 
 \subsection{Rotina computacional}
 
-A rotina foi escrita em Python e está organizada em módulos: \texttt{leitura\_dados.py} (leitura do arquivo
-\texttt{dados\_sistema12B\_EC4.txt}, considerando apenas circuitos ligados), \texttt{modelo\_dc.py} (matriz de
-incidência, $\mathbf{B}'$, $\mathbf{B}_f$ e fatores $\beta$), \texttt{fpo\_linearizado.py} (montagem e solução
-do PL, extração dos multiplicadores e verificação das condições KKT), \texttt{fluxo\_dc.py} (fluxo DC do
-Item~2), \texttt{analises.py} (decomposição, redespacho, perturbações, unicidade e varreduras) e
-\texttt{main\_ec4.py}, que executa tudo e grava os resultados em \texttt{resultados/}. Os módulos
-\texttt{graficos.py} e \texttt{tabelas\_latex.py} geram as figuras e as tabelas deste relatório a partir
-desses resultados, sem digitação manual de números.
-
-A mesma rotina também está no caderno Jupyter \texttt{EC4\_FPO.ipynb}, que reúne todas as funções em células
-comentadas, apresenta os resultados em tabelas e gráficos e não depende dos módulos acima: basta deixar o
-arquivo de dados na mesma pasta (no Google Colab, enviá-lo pela primeira célula) e executar todas as células.
-O caderno e o \texttt{main\_ec4.py} produzem os mesmos números.
+A rotina foi escrita em Python, em um caderno Jupyter (\texttt{EC4\_FPO.ipynb}) entregue com este relatório e
+com o arquivo de dados \texttt{dados\_sistema12B\_EC4.txt}. O caderno segue a ordem deste texto: leitura dos
+dados (apenas os circuitos ligados), modelo DC da rede (matriz de incidência, $\mathbf{B}'$, $\mathbf{B}_f$ e
+fatores $\beta$), verificação do caso base, montagem e solução do PL com a extração dos multiplicadores e a
+verificação das condições KKT, fluxo DC do Item~2, Itens 1 e 3 e as análises complementares (decomposição,
+redespacho, perturbações, unicidade e varreduras). Cada etapa tem uma explicação em texto, e os resultados
+aparecem em tabelas e gráficos. Para executá-lo, basta deixar o arquivo de dados na mesma pasta do caderno
+(no Google Colab, enviá-lo pela primeira célula) e executar todas as células.
 
 O PL foi resolvido pelo método simplex dual do HiGHS~\cite{highs}, chamado pela função \texttt{linprog} do
 SciPy~\cite{scipy}. O HiGHS devolve os multiplicadores como derivadas do custo em relação ao lado direito das
