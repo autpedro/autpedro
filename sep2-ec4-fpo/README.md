@@ -1,0 +1,64 @@
+# EC4 – Fluxo de Potência Ótimo linearizado
+
+Estudo de Caso 04 de Análise de Sistemas Elétricos de Potência II (UFSJ, 2026.2).
+FPO DC do sistema de 12 barras com minimização do custo de produção mais o corte de
+carga (1200 $/MW), validação por fluxo DC e cenário com as cargas em 125%.
+
+## Estrutura
+
+```
+rotina/
+  dados_sistema12B_EC4.txt   dados de entrada (arquivo do enunciado)
+  leitura_dados.py           leitura do arquivo (DBAR/DCIR, só circuitos ligados)
+  modelo_dc.py               matriz de incidência, B', Bf, fatores β; convenção do defasador
+  fpo_linearizado.py         montagem e solução do PL (HiGHS), multiplicadores e verificação KKT
+  fluxo_dc.py                fluxo DC independente (validação do Item 2)
+  analises.py                decomposição de λ, redespacho, perturbações, unicidade, varreduras
+  main_ec4.py                executa todos os itens e grava os resultados
+  graficos.py                figuras do relatório
+  tabelas_latex.py           tabelas do relatório (LaTeX)
+resultados/                  saída em texto e JSON
+relatorio/                   relatorio_ec4.tex / .pdf, figuras/ e tabelas/
+```
+
+## Como executar
+
+Requisitos: Python 3.9 ou mais novo, `numpy`, `scipy` (1.7 ou mais novo, por causa dos
+multiplicadores do HiGHS) e, para as figuras, `matplotlib`.
+
+```bash
+cd rotina
+python main_ec4.py
+```
+
+A execução leva alguns segundos e grava `resultados/resultados_ec4.txt` (relatório em texto de
+todos os itens) e `resultados/resultados_ec4.json`. Em seguida gera as figuras e as tabelas do
+relatório; se o `matplotlib` não estiver instalado, só essa última etapa é pulada.
+
+Para recompilar o relatório:
+
+```bash
+cd relatorio
+pdflatex relatorio_ec4.tex
+pdflatex relatorio_ec4.tex
+```
+
+## Parâmetros
+
+| Parâmetro | Arquivo | Valor |
+|---|---|---|
+| `CUSTO_CORTE` | `fpo_linearizado.py` | 1200 $/MW |
+| `FATOR_CARGA_ITEM3` | `main_ec4.py` | 1,25 |
+| `CONVENCAO_DEFASAGEM` | `modelo_dc.py` | `'ANAREDE'`: P = (θk − θm − φ)/x, defasagem referida à barra "De" (mesma convenção do tape no ANAREDE). `'MONTICELLI'`: P = (θk − θm + φ)/x |
+
+## Principais resultados (convenção ANAREDE)
+
+| | Item 1 (100%) | Item 3 (125%) |
+|---|---|---|
+| Custo ótimo | 14.840,43 $/h | 83.816,81 $/h |
+| Corte de carga | 0 | 55,69 MW (barras 4, 5 e 12) |
+| Circuitos no limite | 2-4, 4-6 | 2-4, 3-4, 4-6 |
+| Custo marginal λ | 30,00 a 41,74 $/MW | 35,00 a 1.355,62 $/MW |
+
+A validação por fluxo DC (Item 2) reproduz ângulos e fluxos do FPO com diferenças da ordem de
+10⁻¹⁴ MW.

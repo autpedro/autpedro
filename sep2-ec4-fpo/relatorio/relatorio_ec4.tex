@@ -1,0 +1,831 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}
+\usepackage{graphicx}
+\usepackage{booktabs,multirow,array}
+\usepackage[font=small,labelfont=bf,labelsep=colon,justification=justified,singlelinecheck=false]{caption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup[table]{position=top,skip=4pt}
+\captionsetup[figure]{skip=6pt}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.08}
+\setlist{itemsep=2pt,topsep=4pt}
+\graphicspath{{figuras/}}
+
+\newcommand{\tab}[1]{\input{tabelas/#1}}
+\newcommand{\cmax}{^{m\acute{a}x}}
+\newcommand{\cmin}{^{m\acute{i}n}}
+
+\begin{document}
+
+% ---------------------------------------------------------------- capa
+\begin{titlepage}
+\centering
+{\large Universidade Federal de São João del-Rei\\[2pt]
+Departamento de Engenharia Elétrica -- DEPEL\par}
+\vspace*{5.2cm}
+{\LARGE\bfseries Estudo de Caso 04\par}
+\vspace{0.9cm}
+{\large Fluxo de Potência Ótimo\par}
+\vspace{3.6cm}
+{\large Ian Araújo Figueiredo\\[2pt] Pedro Medice Brum\\[2pt] Yuri Vieira Pinto\par}
+\vfill
+Disciplina: Análise de Sistemas Elétricos de Potência II\\
+Professores: Fernando Assis e Leonidas Chaves de Resende\par
+\vspace{1.6cm}
+São João del-Rei\\
+Dezembro de 2026
+\end{titlepage}
+
+\setcounter{page}{1}
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------------- 1
+\section{Introdução}
+
+Nos estudos de caso anteriores usamos o fluxo de potência para responder a uma pergunta do tipo
+``dado este despacho, como fica a rede?''. O fluxo de potência ótimo (FPO) inverte a pergunta:
+entre todos os pontos de operação que respeitam os limites dos equipamentos, qual é o melhor
+segundo um critério, por exemplo o menor custo? A formulação foi proposta por Carpentier~\cite{carpentier}
+e se tornou uma das ferramentas básicas da análise de sistemas de potência~\cite{dommel,wood}.
+
+Ferramentas de otimização aparecem em praticamente todas as etapas de estudo do sistema:
+\begin{itemize}
+  \item \textbf{planejamento da expansão}: escolha de reforços de geração e transmissão que minimizam
+        investimento mais custo de operação, em geral com a rede representada pelo modelo linearizado;
+  \item \textbf{planejamento e programação da operação}: no Brasil, a cadeia NEWAVE--DECOMP--DESSEM do
+        CEPEL decide o uso da água e o despacho térmico, do médio prazo até a programação diária; os dois
+        primeiros modelos usam programação dinâmica dual estocástica~\cite{pereira}. Os multiplicadores do
+        atendimento à demanda formam o custo marginal de operação (CMO), base do preço de liquidação, e o
+        DESSEM já inclui a rede com fluxo linearizado;
+  \item \textbf{operação em tempo real}: despacho econômico com restrições de segurança, redespacho para
+        aliviar sobrecargas e ajuste de controles (tapes, defasadores, reativos) com o FPO não linear;
+  \item \textbf{confiabilidade}: na avaliação de adequação, cada estado do sistema é analisado por um problema
+        de corte mínimo de carga, muito parecido com o deste trabalho;
+  \item \textbf{mercados}: os preços nodais (\textit{locational marginal prices}) são os multiplicadores
+        de Lagrange do FPO~\cite{schweppe}.
+\end{itemize}
+
+\textbf{Delimitação.} Neste estudo de caso usamos o FPO linearizado (modelo DC): só potência ativa,
+sem perdas e com tensões de 1~pu~\cite{stott}. O problema é de um único período, com custos lineares, sem
+restrições de segurança (N$-$1). O corte de carga entra como uma geração fictícia de custo 1200~\$/MW
+em cada barra de carga. Com essas hipóteses o FPO é um problema de programação linear (PL). O foco do
+trabalho é a leitura da solução: variáveis de decisão, restrições ativas e multiplicadores de Lagrange,
+interpretados como custos marginais de operação.
+
+% ---------------------------------------------------------------- 2
+\section{Objetivo}
+
+Determinar o despacho de mínimo custo (produção mais corte de carga) do sistema de 12 barras do EC4,
+respeitando os limites de geração e de fluxo, e interpretar a solução pelos multiplicadores de Lagrange.
+As etapas foram:
+\begin{enumerate}
+  \item verificar se o caso base do arquivo de dados atende os limites de geração e de fluxo;
+  \item resolver o FPO linearizado com as cargas originais (Item~1) e analisar ângulos, injeções,
+        fluxos, restrições ativas e não ativas e multiplicadores;
+  \item validar essa solução com um fluxo de potência DC independente, usando o despacho ótimo (Item~2);
+  \item repetir o FPO com todas as cargas em 125\% (Item~3) e analisar o novo ponto de operação;
+  \item confirmar numericamente o significado dos multiplicadores (perturbação de cargas e capacidades)
+        e acompanhar como a solução muda entre os dois cenários (varredura da carga).
+\end{enumerate}
+
+% ---------------------------------------------------------------- 3
+\section{Sistema e caso base}
+
+O sistema (Figura~\ref{fig:sistema}) tem 12 barras: sete em 500~kV (1 a 7) e cinco em 230~kV (8 a 12).
+Elas são ligadas por 20 circuitos: 17 linhas de transmissão e três transformadores, dois em paralelo
+entre as barras 6 e 9 e um entre 7 e 8. Os transformadores 6-9 têm tape 0,95 e defasagem de $-2^\circ$;
+o transformador 7-8 tem tape 0,90 e não é defasador.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.72\linewidth]{fig_sistema.pdf}
+  \caption{Sistema de 12 barras (figura do enunciado do EC4).}
+  \label{fig:sistema}
+\end{figure}
+
+Há cinco geradores (barras 1, 2, 3, 5 e 10), com custos lineares de 25 a 40~\$/MW, geração mínima nula
+e capacidade total de 530~MW (Tabela~\ref{tab:barras}). A barra 3 é a referência. As cargas estão em seis
+barras e somam 450,12~MW, de modo que a capacidade de geração supera a carga em 79,88~MW (17,7\%).
+As capacidades de transmissão (Tabela~\ref{tab:circbase}) são de 80~MW nas linhas de 500~kV, 120~MW nos
+transformadores e 60~MW nas linhas de 230~kV.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Dados de barra (base 100~MVA). $P_G^{arq}$ é a geração especificada no arquivo (coluna PGesp).}
+  \label{tab:barras}
+  \tab{tab_barras}
+\end{table}
+
+O arquivo de dados traz um despacho: 70~MW em G1 e G2, 60~MW em G5 e 50~MW em G10, 250~MW no total.
+Rodamos o fluxo DC com esse despacho (com a rotina descrita na Seção~\ref{sec:metvalid}). Como a carga é
+de 450,12~MW e o modelo não tem perdas, a referência precisa gerar \textbf{200,12~MW, o dobro da
+capacidade de G3} (100~MW). Além disso, três circuitos passam da capacidade (Tabela~\ref{tab:circbase}
+e Figura~\ref{fig:base}): a LT 3-4, com 148,52~MW (185,7\%), a LT 4-6, com 116,49~MW (145,6\%), e a
+LT 3-7, com 91,24~MW (114,1\%). São as duas linhas que escoam a geração da barra 3 (3-4 e 3-7) e a
+continuação do caminho pela barra 4 (4-6): com a referência gerando 200~MW, a LT 3-4 recebe 148,52~MW, e boa
+parte dessa potência segue pela LT 4-6. \textbf{O caso
+base, portanto, não atende os limites e não é um ponto de operação viável.}
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Dados dos circuitos e carregamentos no caso base (despacho do arquivo) e no despacho por ordem de
+  mérito. $P_{km}$ medido no terminal ``De''; em negrito, os circuitos acima da capacidade. LT: linha;
+  TR: transformador.}
+  \label{tab:circbase}
+  \tab{tab_circuitos_base}
+\end{table}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_caso_base.pdf}
+  \caption{Fluxo DC com o despacho do arquivo (caso base). Fluxos em MW, com setas no sentido do fluxo;
+  em vermelho, os circuitos sobrecarregados. Cargas em MW abaixo de cada barra.}
+  \label{fig:base}
+\end{figure}
+
+Uma correção natural seria redistribuir a geração pela ordem de mérito, sem olhar a rede: G1, G2, G3 e
+G5 no máximo e G10 com 30,12~MW, a um custo de 14.604,80~\$/h. Esse despacho respeita os limites dos
+geradores, mas ainda sobrecarrega as LTs 3-4 (109,9\%), 3-7 (102,6\%) e 4-6 (128,1\%) (última coluna
+da Tabela~\ref{tab:circbase}). O despacho econômico clássico não resolve o problema: é preciso
+colocar a rede dentro da otimização, que é o papel do FPO.
+
+% ---------------------------------------------------------------- 4
+\section{Metodologia}
+
+\subsection{Modelo linearizado da rede}\label{sec:modelo}
+
+No modelo DC~\cite{monticelli,notas02c} as tensões são consideradas iguais a 1~pu, as aberturas angulares
+são pequenas e as resistências são desprezadas. O fluxo de potência ativa em cada circuito fica
+\begin{equation}
+  P_{km} = \frac{\theta_k - \theta_m - \varphi_{km}}{x_{km}},
+  \label{eq:fluxo}
+\end{equation}
+em que $\varphi_{km}$ é a defasagem do transformador (zero nas linhas). O tape não entra no modelo DC:
+ele altera módulos de tensão e fluxo de reativo, que o modelo não representa. Também não entram as
+resistências e as susceptâncias \textit{shunt}; por isso não há perdas e a geração total é igual à carga
+atendida.
+
+\textbf{Convenção da defasagem.} No EC3 verificamos que o ANAREDE~\cite{anarede} representa o tape no lado
+``De'' do transformador (aumentar o tape reduz a tensão do lado ``Para''). Usamos a mesma convenção para a
+defasagem: a tensão interna do transformador é $V_k/(t\,e^{j\varphi_{km}})$, o que leva à
+equação~\eqref{eq:fluxo}. Com $\varphi_{69}=-2^\circ$, os transformadores 6-9 ``empurram'' potência de 6
+para 9: com $\theta_6=\theta_9$, cada um levaria $(2\pi/180)/0{,}035\times100 = 99{,}73$~MW de 6 para 9.
+A convenção importa: com a oposta, $P_{km}=(\theta_k-\theta_m+\varphi_{km})/x_{km}$, o FPO do Item~1 teria
+outra solução, com 36,40~MW em cada transformador 6-9 (contra 56,27~MW na nossa), custo de 14.777,95~\$/h e as
+restrições de 4-6 e 7-8 ativas. A rotina permite trocar a convenção por uma variável.
+
+Somando~\eqref{eq:fluxo} em cada barra, o balanço de potência fica
+\begin{equation}
+  \mathbf{B}'\boldsymbol{\theta} = \mathbf{P} + \mathbf{P}^{\varphi},
+  \qquad
+  P^{\varphi}_k = \sum_{l:\,k=\mathrm{De}(l)} \frac{\varphi_l}{x_l} - \sum_{l:\,k=\mathrm{Para}(l)} \frac{\varphi_l}{x_l},
+  \label{eq:balanco}
+\end{equation}
+em que $\mathbf{P}$ é o vetor das injeções líquidas ($P_k = P_{Gk} + r_k - P_{Dk}$) e $\mathbf{P}^{\varphi}$
+representa o defasador como um par de injeções equivalentes. Para os dois transformadores 6-9,
+$P^{\varphi}_6 = -199{,}47$~MW e $P^{\varphi}_9 = +199{,}47$~MW.
+
+\subsection{Formulação do FPO linearizado}
+
+As variáveis de decisão são os 12 ângulos $\theta_k$, as 5 gerações $P_{Gi}$ e os 6 cortes de carga $r_k$
+(23 variáveis). O problema é~\cite{wood,notasfpo}
+\begin{align}
+  \min\quad & z = \sum_{i} c_i\,P_{Gi} + c_r \sum_{k} r_k \label{eq:obj}\\
+  \text{s.a.}\quad
+  & \textstyle\sum_m B'_{km}\theta_m - P^{\varphi}_k = P_{Gk} + r_k - P_{Dk}, \quad k = 1,\dots,12
+    && (\lambda_k) \label{eq:rbal}\\
+  & -P_{l}\cmax \le \dfrac{\theta_k - \theta_m - \varphi_l}{x_l} \le P_{l}\cmax, \quad l = 1,\dots,20
+    && (\mu_l^-,\ \mu_l^+) \label{eq:rflu}\\
+  & P_{Gi}\cmin \le P_{Gi} \le P_{Gi}\cmax && (\pi_i\cmin,\ \pi_i\cmax) \label{eq:rger}\\
+  & 0 \le r_k \le P_{Dk} && (\rho_k\cmin,\ \rho_k\cmax) \label{eq:rcor}\\
+  & \theta_3 = 0, && \label{eq:rref}
+\end{align}
+com $c_r = 1200$~\$/MW. Os custos estão em \$/MW (por hora de operação), de modo que $z$ resulta em \$/h.
+Ao lado de cada restrição está o multiplicador de Lagrange associado. São 12 igualdades de balanço,
+40 desigualdades de fluxo (duas por circuito) e os limites das variáveis.
+
+\subsection{Multiplicadores de Lagrange e custos marginais}\label{sec:mult}
+
+Com o lagrangiano
+\begin{multline}
+  \mathcal{L} = z + \sum_k \lambda_k\Big(P_{Dk} - P_{Gk} - r_k + \textstyle\sum_m B'_{km}\theta_m - P^{\varphi}_k\Big)
+  + \sum_l \mu_l^+\big(P_l - P_l\cmax\big) + \sum_l \mu_l^-\big(-P_l - P_l\cmax\big) \\
+  + \sum_i \pi_i\cmax\big(P_{Gi} - P_{Gi}\cmax\big) + \sum_i \pi_i\cmin\big(P_{Gi}\cmin - P_{Gi}\big)
+  + \sum_k \rho_k\cmax\big(r_k - P_{Dk}\big) - \sum_k \rho_k\cmin\, r_k ,
+\end{multline}
+as condições de otimalidade (KKT) do PL são
+\begin{align}
+  & c_i - \lambda_{k(i)} + \pi_i\cmax - \pi_i\cmin = 0 \quad \text{(cada gerador $i$, na barra $k(i)$)}, \label{eq:kktg}\\
+  & c_r - \lambda_k + \rho_k\cmax - \rho_k\cmin = 0 \quad \text{(cada barra de carga)}, \label{eq:kktr}\\
+  & \mathbf{B}'\boldsymbol{\lambda} + \mathbf{B}_f^{T}\boldsymbol{\mu} = \mathbf{0} \quad \text{(barras $\ne$ referência)},
+    \qquad \mu_l = \mu_l^+ - \mu_l^-, \label{eq:kktt}
+\end{align}
+mais a folga complementar: todos os multiplicadores de desigualdade são não negativos e só podem ser
+diferentes de zero se a restrição estiver ativa. Em~\eqref{eq:kktt}, $\mathbf{B}_f$ é a matriz que dá os
+fluxos a partir dos ângulos.
+
+A interpretação vem da sensibilidade do custo ótimo $z^*$ em relação ao lado direito das restrições:
+\begin{itemize}
+  \item $\lambda_k = \partial z^*/\partial P_{Dk}$: custo de atender 1~MW a mais de carga na barra $k$,
+        ou seja, o \textbf{custo marginal de operação da barra}. Como nenhuma carga foi cortada por inteiro
+        ($\rho_k\cmax = 0$ em todos os casos), $\lambda_k$ é exatamente essa derivada;
+  \item $\mu_l = -\partial z^*/\partial P_l\cmax$: redução do custo por MW a mais de capacidade no circuito $l$;
+  \item $\pi_i\cmax = -\partial z^*/\partial P_{Gi}\cmax$: redução do custo por MW a mais de capacidade no gerador $i$;
+  \item $\rho_k\cmin$: aumento do custo se fosse obrigatório cortar 1~MW na barra $k$.
+\end{itemize}
+Por~\eqref{eq:kktg}, um gerador entre os limites (unidade \textbf{marginal}) tem $\lambda_k = c_i$; no
+máximo, $\lambda_k = c_i + \pi_i\cmax \ge c_i$. Por~\eqref{eq:kktr}, uma barra com corte parcial tem
+$\lambda_k = 1200$~\$/MW, e uma barra sem corte tem $\lambda_k = 1200 - \rho_k\cmin \le 1200$~\$/MW.
+
+\textbf{Decomposição dos custos marginais.} Como as linhas de $\mathbf{B}'$ somam zero, a equação~\eqref{eq:kktt}
+determina $\boldsymbol\lambda$ a menos de uma constante, que é o custo marginal da referência. Resolvendo com a
+matriz $\mathbf{X}$ (inversa de $\mathbf{B}'$ reduzida, com zeros na linha e na coluna da referência):
+\begin{equation}
+  \lambda_k = \lambda_3 - \sum_{l} \beta_{l,k}\,\mu_l, \qquad \boldsymbol\beta = \mathbf{B}_f\,\mathbf{X},
+  \label{eq:decomp}
+\end{equation}
+em que $\beta_{l,k}$ é a variação do fluxo no circuito $l$ quando se injeta 1~MW na barra $k$ e se retira
+1~MW na referência. Sem congestionamento, todos os $\lambda_k$ são iguais. Cada circuito no limite acrescenta
+uma parcela $-\beta_{l,k}\mu_l$: as barras onde uma carga aumenta o fluxo no circuito congestionado
+($\beta_{l,k}<0$) ficam mais caras, e as barras onde uma carga alivia o circuito ficam mais baratas.
+
+\textbf{Redespacho marginal.} Numa solução não degenerada, o número de unidades marginais (geradores entre os
+limites e cortes parciais) é igual ao número de circuitos no limite mais um. Atender 1~MW a mais na barra $k$
+sem mudar os fluxos nos circuitos ativos exige variações $\Delta_j$ das unidades marginais tais que
+\begin{equation}
+  \sum_{j} \Delta_j = 1, \qquad \sum_{j} \beta_{l,j}\,\Delta_j = \beta_{l,k} \ \ \text{(cada circuito ativo $l$)},
+  \qquad \lambda_k = \sum_j c_j\,\Delta_j .
+  \label{eq:redesp}
+\end{equation}
+Esse sistema dá uma leitura física de cada $\lambda_k$: mostra quais unidades se movem e quanto.
+
+\subsection{Validação com fluxo DC}\label{sec:metvalid}
+
+A validação do Item~2 usa uma rotina de fluxo DC separada da do FPO, com os passos:
+\begin{enumerate}
+  \item fixar a geração e o corte de cada barra com os valores do FPO, exceto na barra 3: a geração da
+        referência não é imposta, ela sai do fluxo;
+  \item montar a matriz $\mathbf{B}'$ elemento por elemento a partir dos dados dos circuitos (o FPO usa uma
+        montagem matricial, pela matriz de incidência);
+  \item calcular as injeções líquidas $P_k = P_{Gk} + r_k - P_{Dk}$ e as injeções do defasador $P^{\varphi}_k$;
+  \item resolver $\mathbf{B}'_{red}\,\boldsymbol\theta_{red} = (\mathbf{P}+\mathbf{P}^{\varphi})_{red}$ com
+        $\theta_3 = 0$;
+  \item calcular os fluxos por~\eqref{eq:fluxo} e a geração da referência pela linha 3 de~\eqref{eq:balanco};
+  \item comparar ângulos, fluxos e geração da referência com o FPO e verificar todos os limites.
+\end{enumerate}
+
+\subsection{Rotina computacional}
+
+A rotina foi escrita em Python e está organizada em módulos: \texttt{leitura\_dados.py} (leitura do arquivo
+\texttt{dados\_sistema12B\_EC4.txt}, considerando apenas circuitos ligados), \texttt{modelo\_dc.py} (matriz de
+incidência, $\mathbf{B}'$, $\mathbf{B}_f$ e fatores $\beta$), \texttt{fpo\_linearizado.py} (montagem e solução
+do PL, extração dos multiplicadores e verificação das condições KKT), \texttt{fluxo\_dc.py} (fluxo DC do
+Item~2), \texttt{analises.py} (decomposição, redespacho, perturbações, unicidade e varreduras) e
+\texttt{main\_ec4.py}, que executa tudo e grava os resultados em \texttt{resultados/}. Os módulos
+\texttt{graficos.py} e \texttt{tabelas\_latex.py} geram as figuras e as tabelas deste relatório a partir
+desses resultados, sem digitação manual de números.
+
+O PL foi resolvido pelo método simplex dual do HiGHS~\cite{highs}, chamado pela função \texttt{linprog} do
+SciPy~\cite{scipy}. O HiGHS devolve os multiplicadores como derivadas do custo em relação ao lado direito das
+restrições; convertemos os sinais para a convenção da Seção~\ref{sec:mult} e conferimos as condições
+\eqref{eq:kktg}--\eqref{eq:kktt} nas soluções dos Itens 1 e 3 (resíduos abaixo de $10^{-8}$). Também fizemos três
+verificações adicionais:
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{perturbação}: resolvemos de novo o FPO com 0,1~MW a mais de carga em cada barra (e com 0,1~MW
+        a mais de capacidade em cada circuito ativo) e comparamos $\Delta z/\Delta P$ com $\lambda_k$ e $\mu_l$;
+  \item \textbf{unicidade}: com a restrição adicional $z \le z^* + 10^{-6}$, minimizamos e maximizamos cada
+        $P_{Gi}$ e cada $r_k$; faixa nula em todas as variáveis significa que a solução ótima é única;
+  \item \textbf{varreduras}: fator de carga de 100\% a 125\% (passo de 0,25\%) e capacidade da LT 3-4 de 80 a
+        140~MW, com as mudanças de regime refinadas por bisseção.
+\end{enumerate}
+A execução completa leva cerca de 5~s.
+
+% ---------------------------------------------------------------- 5
+\section{FPO no cenário original (Item 1)}
+
+\subsection{Despacho ótimo}
+
+O FPO terminou com status ótimo e \textbf{custo de 14.840,43~\$/h, sem corte de carga}. A
+Tabela~\ref{tab:despachos} compara o despacho ótimo com os dois despachos da Seção~3.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Despacho do arquivo, por ordem de mérito (sem rede) e do FPO. No despacho do arquivo, G3 é a
+  referência e fecha o balanço.}
+  \label{tab:despachos}
+  \tab{tab_despachos}
+\end{table}
+
+O FPO custa 235,63~\$/h (1,6\%) a mais que o despacho por mérito, mas é viável. Esse acréscimo é o
+\textbf{custo do congestionamento}: o preço de respeitar a rede. A diferença está quase toda em dois
+geradores: G3 cai de 100 para 54,15~MW e G10 sobe de 30,12 para 76,61~MW (G2 também cede 0,64~MW). O FPO
+troca geração de G3 (35~\$/MW), que fica na entrada do corredor 3-4-6, por geração de G10 (40~\$/MW), que
+fica na área de 230~kV, perto das cargas.
+
+A Tabela~\ref{tab:ger1} mostra a situação de cada gerador. G1 e G5 estão no limite máximo; G2, G3 e G10
+estão entre os limites e são as \textbf{unidades marginais}. Nenhum gerador está no mínimo. Note que G5
+(38~\$/MW) está no máximo enquanto G3 (35~\$/MW) tem 45,85~MW de folga: a ordem de mérito deixou de valer
+por causa da rede.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Geradores no Item 1: geração, custo marginal da barra e multiplicador do limite máximo.}
+  \label{tab:ger1}
+  \tab{tab_geradores1}
+\end{table}
+
+\subsection{Ângulos, injeções e fluxos}
+
+As Tabelas~\ref{tab:barras1} e~\ref{tab:circ1} trazem os ângulos, as injeções líquidas e os fluxos, que
+também aparecem no diagrama da Figura~\ref{fig:item1}.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Resultados por barra no Item 1. $P_k = P_{Gk} - P_{Dk}$ é a injeção líquida.}
+  \label{tab:barras1}
+  \tab{tab_barras1}
+\end{table}
+
+Os ângulos vão de $+1{,}21^\circ$ (barra 1) a $-7{,}88^\circ$ (barra 12). A maior abertura em um circuito é
+de $7{,}51^\circ$, na LT 9-12; com aberturas desse tamanho, a aproximação $\sin\theta \approx \theta$ do modelo
+DC erra menos de 0,3\%. As barras de geração exportam potência, as de carga importam, e as barras 6, 7 e 9
+são só de passagem ($P_k=0$). Nas barras 5 e 10 a geração local supera a carga, e elas exportam 14,89 e
+5,39~MW.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Fluxos no Item 1 (terminal ``De''). Em negrito, os circuitos no limite.}
+  \label{tab:circ1}
+  \tab{tab_circuitos1}
+\end{table}
+
+\textbf{Dois circuitos ficam exatamente no limite: as LTs 2-4 e 4-6, ambas com 80~MW.} Em seguida vêm as
+LTs 1-3 (90,6\%), 3-4 (81,3\%) e 3-7 (76,9\%). Nenhum circuito de 230~kV passa de 75\%. Os transformadores
+6-9 levam 56,27~MW cada (46,9\%) e o 7-8, 83,26~MW (69,4\%). Nos transformadores 6-9 a potência vai de 6
+para 9 mesmo com $\theta_9 > \theta_6$ ($-0{,}37^\circ$ contra $-1{,}24^\circ$). É o efeito do defasador: pela
+equação~\eqref{eq:fluxo}, a abertura efetiva é $\theta_6-\theta_9+2^\circ = 1{,}13^\circ$. Sem a defasagem, o
+fluxo seria de 43,5~MW no sentido contrário. Na LT 8-9 o fluxo também é negativo ($-25{,}25$~MW): a potência
+vai de 9 para 8.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.97\linewidth]{fig_diagrama_item1.pdf}
+  \caption{Solução do FPO no Item 1. Fluxos em MW, com setas no sentido do fluxo; em vermelho, os circuitos no
+  limite. Junto de cada barra, o custo marginal $\lambda_k$ em \$/MW (cor mais escura = mais caro); geração
+  dos geradores e carga atendida em MW.}
+  \label{fig:item1}
+\end{figure}
+
+\subsection{Restrições ativas e não ativas}
+
+A Tabela~\ref{tab:restr1} resume o estado de cada grupo de restrições. As 12 restrições de balanço são
+igualdades e estão sempre ativas. Das desigualdades, estão ativas as de fluxo das LTs 2-4 e 4-6 (no sentido
+De$\to$Para), as de geração máxima de G1 e G5 e as de corte nulo nas seis barras de carga. Todas as outras
+têm folga e, pela folga complementar, multiplicador nulo.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Restrições de desigualdade no Item 1. Entre parênteses o número de restrições do grupo e, para as
+  ativas, o multiplicador.}
+  \label{tab:restr1}
+  \tab{tab_restr1}
+\end{table}
+
+A contagem confirma a estrutura da solução. Com 23 variáveis e 13 igualdades (12 balanços e $\theta_3=0$)
+restam 10 graus de liberdade, e há exatamente 10 desigualdades ativas. A solução é, portanto, um vértice não
+degenerado do conjunto viável, e a verificação de unicidade (Seção~4.5) deu faixa nula para todas as gerações
+e cortes: \textbf{o despacho ótimo é único}. Também se confirma a regra da Seção~\ref{sec:mult}: três unidades
+marginais (G2, G3 e G10) para dois circuitos no limite.
+
+\subsection{Multiplicadores de Lagrange}
+
+\textbf{Custos marginais nas barras ($\lambda$).} Se a rede não tivesse limites, o FPO daria o despacho por
+mérito, G10 seria a unidade marginal e o custo marginal seria 40~\$/MW em todas as barras. Com as duas
+restrições de fluxo ativas, $\lambda$ varia de \textbf{30,00~\$/MW (barra 2) a 41,74~\$/MW (barra 6)}
+(Tabela~\ref{tab:barras1} e Figura~\ref{fig:item1}). As barras das unidades marginais têm $\lambda$ igual ao
+custo do gerador: $\lambda_2 = 30$, $\lambda_3 = 35$ e $\lambda_{10} = 40$~\$/MW. Nas barras de G1 e G5,
+que estão no máximo, $\lambda$ supera o custo ($\lambda_1 = 34{,}76$ e $\lambda_5 = 38{,}68$~\$/MW) e a
+diferença é o multiplicador $\pi\cmax$: 9,76 e 0,68~\$/MW (Tabela~\ref{tab:ger1}). Um MW a mais de capacidade
+em G1 reduziria o custo em 9,76~\$/h; em G5, só 0,68~\$/h.
+
+Dois valores chamam a atenção. Na barra 6, que nem tem carga, 1~MW a mais custaria 41,74~\$/MW, acima do
+custo do gerador mais caro do sistema (G10, 40~\$/MW). Na barra 4 custaria 33,83~\$/MW, abaixo do custo de
+G3 (35~\$/MW), a unidade que mais aumenta para atender esse MW. A decomposição~\eqref{eq:decomp} explica esses valores
+(Tabela~\ref{tab:decomp1}).
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Decomposição dos custos marginais do Item 1 (equação~\ref{eq:decomp}), com $\lambda_3 = 35$~\$/MW.
+  A última coluna é a variação do custo ótimo obtida resolvendo de novo o FPO com 0,1~MW a mais de carga na
+  barra.}
+  \label{tab:decomp1}
+  \tab{tab_decomp1}
+\end{table}
+
+A parcela da LT 4-6 domina na área de 230~kV e nas barras 5 a 7. Nessas barras $\beta_{4\text{-}6,k}$ fica
+entre $-0{,}40$ e $-0{,}65$: uma carga nelas aumenta o fluxo de 4 para 6, que já está no limite, e o custo
+marginal sobe. Na barra 4 acontece o contrário: $\beta_{4\text{-}6,4} = +0{,}11$, porque a potência que chega à
+barra 4 e é consumida ali deixa de seguir para 6; a carga em 4 alivia a LT 4-6 e $\lambda_4$ fica abaixo de
+$\lambda_3$. A parcela da LT 2-4 só é grande na barra 2 ($\beta = 0{,}76$): quase toda a potência injetada
+em 2 sai pela LT 2-4, de modo que consumir em 2 alivia essa linha e $\lambda_2$ cai para 30~\$/MW, o custo
+do próprio G2.
+
+A Tabela~\ref{tab:redesp1} mostra a mesma coisa pelo redespacho~\eqref{eq:redesp}. Para atender 1~MW a mais
+na barra 6 sem mudar os fluxos das LTs 2-4 e 4-6, é preciso reduzir G3 em 0,35~MW e aumentar G10 em 1,35~MW:
+o custo é $1{,}3487\times40 - 0{,}3487\times35 = 41{,}74$~\$/MW. Na barra 4 é o oposto: G3 sobe 1,23~MW e G10
+desce 0,23~MW (33,83~\$/MW). Para quase todas as barras o ajuste é feito só com G3 e G10; G2 só se move para
+cargas nas barras 2 e 5, que estão do outro lado da LT 2-4.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Redespacho das unidades marginais (MW) para atender 1~MW a mais de carga em cada barra no Item 1,
+  mantendo os fluxos das LTs 2-4 e 4-6. A última coluna é o custo desse redespacho, igual a $\lambda_k$.}
+  \label{tab:redesp1}
+  \tab{tab_redespacho1}
+\end{table}
+
+\textbf{Multiplicadores dos circuitos ($\mu$).} $\mu_{4\text{-}6} = 11{,}46$~\$/MW e
+$\mu_{2\text{-}4} = 7{,}88$~\$/MW: um MW a mais de capacidade na LT 4-6 reduziria o custo em 11,46~\$/h.
+São valores pequenos porque contornar o congestionamento custa apenas a diferença entre os custos dos
+geradores, de algumas unidades de \$/MW.
+
+\textbf{Corte de carga ($\rho$).} Não há corte. A restrição $r_k \ge 0$ está ativa nas seis barras de carga,
+com $\rho_k\cmin = 1200 - \lambda_k$ entre 1.159,05 e 1.166,17~\$/MW: cortar 1~MW custaria 1200~\$/MW e
+economizaria apenas $\lambda_k \approx 34$ a 41~\$/MW de geração. Com o custo do corte cerca de 30 vezes
+maior que o da geração, só há corte quando não existe outra forma de atender a carga.
+
+\textbf{Verificação e validade dos multiplicadores.} A última coluna da Tabela~\ref{tab:decomp1} mostra que
+$\Delta z/\Delta P_{Dk}$, obtido com 0,1~MW a mais de carga, coincide com $\lambda_k$ em todas as barras. O
+mesmo vale para os $\mu$ (aumentando a capacidade em 0,1~MW). O multiplicador, porém, é uma derivada e só vale
+enquanto o conjunto de restrições ativas não muda. Com 1~MW a mais na barra 2 obtivemos 32,13~\$/MW em vez de
+30: G2 tem só 0,64~MW de folga, atinge o máximo no meio do caminho, e o restante sai de unidades mais caras.
+Da mesma forma, 1~MW a mais de capacidade na LT 2-4 reduz o custo em 3,73~\$/h, e não 7,88: depois de G2
+atingir o máximo, a LT 2-4 deixa de limitar o despacho.
+
+% ---------------------------------------------------------------- 6
+\section{Validação com fluxo de potência DC (Item 2)}
+
+Seguimos os passos da Seção~\ref{sec:metvalid} com o despacho do Item~1: $P_{G1} = 100$, $P_{G2} = 119{,}3629$,
+$P_{G5} = 100$ e $P_{G10} = 76{,}6085$~MW, sem corte. A geração de G3 não foi fornecida ao fluxo.
+
+A matriz $\mathbf{B}'$ montada elemento por elemento está na Tabela~\ref{tab:bp}. Cada elemento fora da
+diagonal é $-1/x$ dos circuitos entre as duas barras (circuitos em paralelo, como 2-5, 6-9 e 8-10, somam suas
+susceptâncias), e cada elemento da diagonal é a soma dos $1/x$ dos circuitos ligados à barra. A linha e a
+coluna da referência (em cinza) são retiradas, e o sistema reduzido de ordem 11 é resolvido para os ângulos.
+
+\begin{table}[!htb]
+  \centering\footnotesize
+  \caption{Matriz $\mathbf{B}'$ (pu, base 100~MVA). Em cinza, a linha e a coluna da barra de referência, retiradas
+  na solução; ``$\cdot$'' indica zero.}
+  \label{tab:bp}
+  \tab{tab_Bp}
+\end{table}
+
+A Tabela~\ref{tab:validb} mostra as injeções especificadas, as injeções equivalentes do defasador
+($\pm199{,}47$~MW nas barras 6 e 9) e os ângulos obtidos. Com os ângulos, a linha 3 de~\eqref{eq:balanco}
+fornece a injeção da referência, 54,1485~MW, igual à geração de G3 calculada pelo FPO. Os fluxos de cada
+circuito, obtidos por~\eqref{eq:fluxo}, estão na Tabela~\ref{tab:validc}.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Validação por barra: injeções especificadas, injeção equivalente do defasador, ângulos do FPO e do
+  fluxo DC e geração calculada da referência.}
+  \label{tab:validb}
+  \tab{tab_valid_barras}
+\end{table}
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Validação por circuito: fluxos do FPO e do fluxo DC e verificação da capacidade.}
+  \label{tab:validc}
+  \tab{tab_valid_circuitos}
+\end{table}
+
+As diferenças entre o fluxo DC e o FPO ficaram abaixo de $2\cdot10^{-15}$ grau nos ângulos e de
+$3\cdot10^{-14}$~MW nos fluxos, isto é, no nível do erro de arredondamento. A geração da referência coincide,
+o balanço fecha (450,12~MW gerados para 450,12~MW de carga) e nenhum circuito passa da capacidade: as LTs 2-4
+e 4-6 aparecem com exatamente 80,00~MW, e o circuito mais carregado depois delas é a LT 1-3, com 90,58\%.
+Nenhum gerador sai dos limites. \textbf{A solução do Item~1 é um ponto de operação viável do modelo DC.}
+
+A igualdade exata era esperada, porque as restrições de balanço do FPO são as próprias equações do fluxo DC.
+O valor da validação está em conferir, com um código independente e com a referência livre, que o modelo de
+rede usado na otimização (matriz $\mathbf{B}'$, defasador e referência) está correto e que o despacho
+realmente produz os fluxos informados. Ela não detecta o que os dois modelos deixam de fora: perdas,
+tensões e fluxo de reativo. Num fluxo AC com esse despacho, G3 teria de cobrir também as perdas, e os
+circuitos que ficaram exatamente no limite poderiam passar um pouco dele. Na prática, o ponto do FPO DC deve
+ser confirmado com o fluxo não linear e operado com alguma margem.
+
+% ---------------------------------------------------------------- 7
+\section{Cenário com cargas em 125\% (Item 3)}
+
+\subsection{Novo ponto de operação}
+
+Com as cargas em 125\%, a carga total passa a 562,65~MW, \textbf{32,65~MW acima da capacidade de geração}
+(530~MW). Algum corte é inevitável; a questão é quanto e onde. O FPO terminou com status ótimo e custo de
+\textbf{83.816,81~\$/h}: 16.993,74~\$/h de geração e 66.823,07~\$/h de corte. As
+Tabelas~\ref{tab:ger3} a~\ref{tab:circ3} e a Figura~\ref{fig:item3} trazem a solução.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Geradores no Item 3.}
+  \label{tab:ger3}
+  \tab{tab_geradores3}
+\end{table}
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Corte de carga no Item 3. $P_D$ já com o acréscimo de 25\%.}
+  \label{tab:cortes3}
+  \tab{tab_cortes3}
+\end{table}
+
+G1, G2, G5 e G10 estão no máximo. G3, o único com folga, gera 76,96~MW, de modo que \textbf{sobram 23,04~MW de
+geração a 35~\$/MW e, mesmo assim, o FPO corta 55,69~MW de carga a 1200~\$/MW}: 23,04~MW a mais que o
+déficit de geração. Esse corte adicional existe por causa da transmissão, pois a potência de G3 não tem como
+chegar às cargas. O corte ficou nas barras 4 (6,62~MW, 5,7\% da carga da barra), 5 (18,84~MW, 17,7\%) e 12
+(30,23~MW, 42,1\%). As barras 8, 10 e 11 são atendidas integralmente.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Resultados por barra no Item 3. $P_k = P_{Gk} + r_k - P_{Dk}$.}
+  \label{tab:barras3}
+  \tab{tab_barras3}
+\end{table}
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Fluxos no Item 3 (terminal ``De''). Em negrito, os circuitos no limite.}
+  \label{tab:circ3}
+  \tab{tab_circuitos3}
+\end{table}
+
+\textbf{Três circuitos ficam no limite: as LTs 2-4, 3-4 e 4-6, com 80~MW cada.} A LT 3-4, que no Item 1
+tinha 81,3\%, agora também limita. As outras saídas da barra 3 ainda têm folga (LT 3-7 com 84,8\% e LT 1-3 com
+88,6\%), mas isso não resolve: pelos fatores $\beta$ (Tabela~\ref{tab:decomp3}), cada MW de G3 levado à barra
+12 passa 60\% pela LT 3-4 e 58\% pela LT 4-6. O corredor 3-4-6 tem reatâncias muito baixas (0,0153 e
+0,0147~pu) e atrai a maior parte da potência que sai da barra 3. Os ângulos vão de $+1{,}19^\circ$ (barra 1)
+a $-7{,}00^\circ$ (barra 12), e a maior abertura é de $6{,}54^\circ$ na LT 9-12. Com o corte na barra 12,
+o ângulo dessa barra ficou menos negativo que no Item 1.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.97\linewidth]{fig_diagrama_item3.pdf}
+  \caption{Solução do FPO no Item 3 (cargas em 125\%). Mesma legenda da Figura~\ref{fig:item1}; abaixo das
+  barras de carga, a carga atendida e, em vermelho, o corte (MW).}
+  \label{fig:item3}
+\end{figure}
+
+\subsection{Restrições ativas e não ativas}
+
+A Tabela~\ref{tab:restr3} mostra as restrições. Novamente há 10 desigualdades ativas para 10 graus de liberdade:
+três de fluxo (2-4, 3-4 e 4-6), quatro de geração máxima (G1, G2, G5 e G10) e três de corte nulo (barras 8,
+10 e 11). A solução é um vértice não degenerado e única (faixa nula em todas as variáveis). As unidades
+marginais agora são quatro, G3 e os cortes das barras 4, 5 e 12, para três circuitos no limite.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Restrições de desigualdade no Item 3.}
+  \label{tab:restr3}
+  \tab{tab_restr3}
+\end{table}
+
+Em relação ao Item 1, a restrição de G2 passou a ser ativa (G2 estava a 0,64~MW do limite) e G10 chegou ao
+máximo. Com toda a geração barata esgotada ou bloqueada pela rede, as unidades marginais passaram a ser os
+cortes, e os multiplicadores mudaram de escala.
+
+\subsection{Multiplicadores de Lagrange}
+
+A Figura~\ref{fig:lambda} compara os custos marginais dos dois cenários. No Item 3, $\lambda$ vai de
+35~\$/MW, na barra 3, a \textbf{1.355,62~\$/MW, na barra 6}. Nas barras com corte parcial (4, 5 e 12),
+$\lambda = 1200$~\$/MW: a unidade marginal é o próprio corte (equação~\ref{eq:kktr}). Na barra 3 a unidade
+marginal é G3. Nas demais barras, $\lambda$ resulta de uma combinação de G3 com os cortes
+(Tabela~\ref{tab:redesp3}).
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.95\linewidth]{fig_lambda.pdf}
+  \caption{Custo marginal $\lambda_k$ por barra nos Itens 1 e 3. As barras partem do custo marginal da
+  referência (35~\$/MW); o comprimento de cada barra é a parcela de congestionamento da
+  equação~\eqref{eq:decomp}. Note a mudança de escala entre os dois gráficos.}
+  \label{fig:lambda}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Barras 6 e 9, acima de 1200~\$/MW.} A barra 6, que não tem carga, tem custo marginal de 1.355,62~\$/MW.
+        Para atender 1~MW em 6 seria preciso cortar 1,13~MW na barra 12 e reduzir G3 em 0,13~MW, porque uma carga
+        em 6 aumenta os fluxos de 3-4 e 4-6 ($\beta = -0{,}68$ e $-0{,}65$) mais do que um corte em 12 os reduz
+        ($\beta = -0{,}60$ e $-0{,}58$). Com $\lambda > 1200$, consumir 1~MW em 6 custaria mais do que
+        deixar de atender 1~MW. O mesmo vale para a barra 9 (1.299,95~\$/MW).
+  \item \textbf{Barras 8, 10 e 11, sem corte.} Aqui $\lambda < 1200$ (919,45; 1.014,21 e 1.144,10~\$/MW), e
+        o corte nulo é uma restrição ativa com $\rho\cmin = 1200-\lambda$ (280,55; 185,79 e 55,90~\$/MW).
+        Cortar nelas custaria mais que cortar na barra 12; a barra 11 é a mais próxima de ter corte.
+  \item \textbf{Barra 2.} $\lambda_2 = 759{,}35$~\$/MW, com G2 no máximo e $\pi\cmax = 729{,}35$~\$/MW. Uma carga
+        a mais em 2 provocaria o redespacho mais estranho da Tabela~\ref{tab:redesp3}: G3 sobe 0,38~MW, o corte na
+        barra 5 aumenta 3,83~MW e o da barra 12 diminui 3,21~MW.
+  \item \textbf{Barra 1.} $\lambda_1 = 274{,}23$~\$/MW: 0,79~MW de G3 e 0,21~MW de corte na barra 4.
+\end{itemize}
+
+\begin{table}[!htb]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Decomposição dos custos marginais do Item 3 ($\lambda_3 = 35$~\$/MW) e verificação por
+  perturbação de 0,1~MW.}
+  \label{tab:decomp3}
+  \tab{tab_decomp3}
+\end{table}
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Redespacho das unidades marginais (MW) para atender 1~MW a mais em cada barra no Item 3, mantendo
+  os fluxos das LTs 2-4, 3-4 e 4-6.}
+  \label{tab:redesp3}
+  \tab{tab_redespacho3}
+\end{table}
+
+A decomposição (Tabela~\ref{tab:decomp3}) mostra que a \textbf{LT 3-4 é a parcela dominante} em todas as barras,
+de +249~\$/MW na barra 1 a +1.213~\$/MW na barra 4. Os multiplicadores dos circuitos são
+$\mu_{3\text{-}4} = 1.544{,}73$, $\mu_{2\text{-}4} = 646{,}28$ e $\mu_{4\text{-}6} = 516{,}73$~\$/MW, duas ordens de
+grandeza acima dos do Item 1: agora a alternativa a um MW de transmissão é cortar carga a 1200~\$/MW, e não
+usar um gerador um pouco mais caro. Os $\pi\cmax$ dos geradores também cresceram: G5 vale 1.162~\$/MW
+($= 1200 - 38$), porque cada MW a mais de G5 evita 1~MW de corte na própria barra 5; seguem G10
+(974,21), G2 (729,35) e G1 (249,23~\$/MW). \textbf{Os multiplicadores indicam onde um reforço de geração ou de
+transmissão traria mais benefício.}
+
+Os $\lambda$ e $\mu$ foram confirmados por perturbação, tanto com 0,1~MW quanto com 1~MW (todas as diferenças
+abaixo de $10^{-8}$~\$/MW): a base ótima do Item 3 é mais ``larga'' que a do Item 1. A validação por fluxo DC,
+feita como no Item 2, reproduziu a solução com diferença máxima de $2\cdot10^{-13}$~MW nos fluxos e na geração
+da referência (76,9641~MW), sem violação de limites.
+
+\subsection{Quanto do corte é causado pela transmissão}
+
+Para separar o efeito de cada circuito, resolvemos o FPO do Item 3 retirando o limite de um circuito ativo de
+cada vez (Tabela~\ref{tab:reforcos}).
+
+\begin{table}[!htb]
+  \centering\footnotesize
+  \caption{FPO do Item 3 sem o limite de fluxo dos circuitos indicados. $^{*}$Sem congestionamento, qualquer
+  distribuição dos 32,65~MW de corte entre as barras tem o mesmo custo (solução múltipla).}
+  \label{tab:reforcos}
+  \tab{tab_reforcos}
+\end{table}
+
+Sem o limite da LT 3-4, o corte cai de 55,69 para 44,92~MW e o custo cai 12.424,80~\$/h: G3 vai a 100~MW,
+mas a LT 4-6 continua limitando e o corte passa todo para a barra 12. Sem o limite da LT 4-6, o corte cai para
+46,30~MW, todo na barra 4, e só a LT 3-4 continua no limite. Sem o limite da LT 2-4 o ganho é pequeno (corte de
+52,12~MW). \textbf{Só sem os limites de 3-4 e 4-6 juntos o corte cai ao mínimo de 32,65~MW}, o próprio déficit
+de geração, com custo de 56.980,00~\$/h. Os 23,04~MW de corte adicional do Item 3 são, portanto, causados pelo
+corredor 3-4-6.
+
+O multiplicador $\mu_{3\text{-}4} = 1.544{,}73$~\$/MW vale só para os primeiros MW de reforço. A
+Tabela~\ref{tab:cap34} mostra como ele cai à medida que a capacidade da LT 3-4 aumenta: a cada mudança no
+conjunto de restrições ativas, $\mu$ diminui, até zerar em 91,55~MW, quando G3 atinge 100~MW. A redução total
+de 12.424,80~\$/h é a soma de $\mu$ multiplicado pela largura de cada trecho. Se usássemos o
+$\mu$ inicial para estimar o benefício de um reforço de 20~MW, erraríamos por um fator de 2,5.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Item 3 com a capacidade da LT 3-4 aumentando a partir de 80~MW: regimes da solução ótima.}
+  \label{tab:cap34}
+  \tab{tab_regimes_cap34}
+\end{table}
+
+Um detalhe da Tabela~\ref{tab:cap34}: nos dois últimos trechos, $\lambda_4$ é negativo. Nesses regimes G1 é
+marginal, e uma carga a mais na barra 4 permitiria aumentar G1, o gerador mais barato, e reduzir unidades mais
+caras (G3 ou o corte na barra 12), porque a carga em 4 absorve potência antes da LT 4-6. O custo total cairia. Custos marginais negativos são possíveis em
+redes congestionadas.
+
+\subsection{Do cenário original ao de 125\%}
+
+Para entender a passagem de um cenário ao outro, resolvemos o FPO com todas as cargas multiplicadas por um
+fator de 100\% a 125\%. A Tabela~\ref{tab:regimes} lista os regimes encontrados. Dentro de cada regime a
+solução varia linearmente com a carga e os multiplicadores são constantes.
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Regimes da solução ótima com a carga crescendo de 100\% (Item 1) a 125\% (Item 3).}
+  \label{tab:regimes}
+  \tab{tab_regimes}
+\end{table}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.95\linewidth]{fig_varredura_carga.pdf}
+  \caption{Custo ótimo (a) e corte de carga (b) em função da carga. Em (b), a linha tracejada é o déficit de
+  geração (carga menos 530~MW); a área sombreada é o corte causado pela transmissão.}
+  \label{fig:varredura}
+\end{figure}
+
+\textbf{O corte começa com 109,98\% da carga (495,03~MW), embora a geração só se esgote em 117,75\%
+(530~MW).} Entre esses dois pontos, todo o corte é causado pela transmissão (área sombreada da
+Figura~\ref{fig:varredura}b). A partir daí o custo cresce com inclinação mais de 20 vezes maior
+(Figura~\ref{fig:varredura}a), porque o MW marginal passa a ser corte de carga.
+
+A sequência de regimes conta a história. Em 102,87\%, G2 atinge o máximo e a LT 2-4 deixa de limitar.
+Em 109,57\%, G10 chega ao máximo, e o FPO passa a \textbf{reduzir G1}, o gerador mais barato, de 100 para
+cerca de 70~MW, aumentando G3. Essa troca reduz um pouco o fluxo na LT 4-6 ($\beta_{4\text{-}6,1} = +0{,}023$)
+e adia o corte, mas a um custo marginal altíssimo: $\lambda_6 = 315{,}02$~\$/MW, porque são necessários cerca
+de 28~MW de troca entre G1 e G3 para cada MW de carga a mais atrás da LT 4-6. Em 109,98\% a LT 3-4 também
+chega ao limite e começa o corte na barra 12. Em 115,58\% G1 volta ao máximo e o corte passa a incluir a
+barra 5; em 117,85\% a LT 2-4 volta a limitar e a barra 4 também passa a ter corte. Este último regime vai até
+125\% e é o do Item 3.
+
+\subsection{Comparação entre os cenários}
+
+\begin{table}[!htb]
+  \centering\small
+  \caption{Comparação entre os Itens 1 e 3.}
+  \label{tab:comp}
+  \tab{tab_comparacao}
+\end{table}
+
+A Tabela~\ref{tab:comp} resume a comparação. Um aumento de 25\% na carga multiplicou o custo por 5,6
+(de 14.840,43 para 83.816,81~\$/h), e 80\% do custo do Item 3 é corte de carga. O custo do congestionamento
+(diferença para o FPO sem limites de fluxo) passou de 235,63 para 26.836,81~\$/h. No Item 1 a rede só mudava
+quais geradores eram usados; no Item 3 ela decide quanta carga fica sem atendimento.
+
+% ---------------------------------------------------------------- 8
+\section{Conclusão}
+
+O caso base do arquivo não atende os limites: a referência teria de gerar 200,12~MW (limite de 100~MW) e as
+LTs 3-4, 4-6 e 3-7 ficariam sobrecarregadas, até 185,7\%. O despacho por ordem de mérito também não resolve,
+porque ignora a rede.
+
+Com o FPO linearizado (Item 1), o sistema atende toda a carga com custo de \textbf{14.840,43~\$/h}, 235,63~\$/h
+acima do despacho por mérito. As LTs 2-4 e 4-6 ficam no limite, G3 cede 45,85~MW para G10 e os custos
+marginais variam de 30,00 a 41,74~\$/MW entre as barras; a barra 6, sem carga, tem o maior custo marginal,
+acima do custo do gerador mais caro. A solução é única, e as condições de otimalidade foram verificadas.
+
+A validação por fluxo DC (Item 2) reproduziu ângulos, fluxos e a geração da referência com diferenças de
+arredondamento ($10^{-14}$~MW), confirmando que o ponto ótimo é viável no modelo DC.
+
+Com as cargas em 125\% (Item 3), o déficit de geração é de 32,65~MW, mas o FPO corta \textbf{55,69~MW}:
+23,04~MW a mais por causa do corredor 3-4-6, enquanto G3 fica com 23,04~MW sem uso. O custo sobe para
+\textbf{83.816,81~\$/h}, 80\% dele devido ao corte, e os custos marginais chegam a 1.355,62~\$/MW na barra 6.
+A LT 3-4 é o reforço mais valioso ($\mu = 1.544{,}73$~\$/MW), mas o benefício total de reforçá-la é limitado a
+12.424,80~\$/h, porque a LT 4-6 passa a limitar.
+
+Os multiplicadores de Lagrange foram confirmados por perturbação e explicados pelo redespacho das unidades
+marginais e pela decomposição em fatores de sensibilidade. Eles mostram onde a carga é cara de atender e onde
+vale a pena investir em geração ou transmissão. \textbf{Por serem derivadas, valem apenas enquanto o conjunto
+de restrições ativas não muda}, como mostraram a perturbação de 1~MW na barra 2 do Item 1 e a varredura da
+capacidade da LT 3-4.
+
+Por fim, o modelo DC não tem perdas nem tensões, e as soluções deixam circuitos exatamente no limite. Na
+operação real, o ponto teria de ser confirmado com o fluxo de potência não linear e com restrições de
+segurança (N$-$1), deixando margem nos circuitos.
+
+% ---------------------------------------------------------------- referências
+\begin{thebibliography}{99}
+\setlength{\itemsep}{3pt}
+
+\bibitem{carpentier} CARPENTIER, J. Contribution à l'étude du dispatching économique. \textit{Bulletin de la
+Société Française des Électriciens}, série 8, v.~3, p.~431--447, 1962.
+
+\bibitem{dommel} DOMMEL, H.~W.; TINNEY, W.~F. Optimal power flow solutions. \textit{IEEE Transactions on Power
+Apparatus and Systems}, v.~PAS-87, n.~10, p.~1866--1876, 1968.
+
+\bibitem{wood} WOOD, A.~J.; WOLLENBERG, B.~F.; SHEBLÉ, G.~B. \textit{Power Generation, Operation, and Control}.
+3.~ed. Hoboken: Wiley, 2014.
+
+\bibitem{pereira} PEREIRA, M.~V.~F.; PINTO, L.~M.~V.~G. Multi-stage stochastic optimization applied to energy
+planning. \textit{Mathematical Programming}, v.~52, p.~359--375, 1991.
+
+\bibitem{schweppe} SCHWEPPE, F.~C.; CARAMANIS, M.~C.; TABORS, R.~D.; BOHN, R.~E. \textit{Spot Pricing of
+Electricity}. Boston: Kluwer Academic Publishers, 1988.
+
+\bibitem{stott} STOTT, B.; JARDIM, J.; ALSAÇ, O. DC power flow revisited. \textit{IEEE Transactions on Power
+Systems}, v.~24, n.~3, p.~1290--1300, 2009.
+
+\bibitem{monticelli} MONTICELLI, A. \textit{Fluxo de carga em redes de energia elétrica}. São Paulo: Edgard
+Blücher, 1983.
+
+\bibitem{notas02c} ANÁLISE DE SISTEMAS ELÉTRICOS DE POTÊNCIA II. \textit{Unidade 02c -- Fluxo de potência
+linearizado}. Notas de aula, UFSJ, 2026.
+
+\bibitem{anarede} CEPEL. \textit{ANAREDE -- Programa de Análise de Redes, versão 12.00.01. Manual do usuário}.
+Rio de Janeiro: CEPEL.
+
+\bibitem{notasfpo} ANÁLISE DE SISTEMAS ELÉTRICOS DE POTÊNCIA II. \textit{Fluxo de potência ótimo}. Notas de
+aula, UFSJ, 2026.
+
+\bibitem{highs} HUANGFU, Q.; HALL, J.~A.~J. Parallelizing the dual revised simplex method.
+\textit{Mathematical Programming Computation}, v.~10, n.~1, p.~119--142, 2018.
+
+\bibitem{scipy} VIRTANEN, P. et al. SciPy 1.0: fundamental algorithms for scientific computing in Python.
+\textit{Nature Methods}, v.~17, p.~261--272, 2020.
+
+\end{thebibliography}
+
+\end{document}
